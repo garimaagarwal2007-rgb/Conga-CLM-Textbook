@@ -1,0 +1,2409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mastering Conga CLM on Salesforce</title>
+<style>
+/* ══════════════════════════════════════════
+   DESIGN TOKENS
+══════════════════════════════════════════ */
+:root {
+  --bg:        #F7F6F2;
+  --surface:   #FFFFFF;
+  --s2:        #F0EFE9;
+  --s3:        #E8E6DF;
+  --border:    #E0DDD5;
+  --border2:   #CCC9BF;
+  --ink:       #18160F;
+  --ink2:      #3A3829;
+  --ink3:      #6B6858;
+  --ink4:      #9A9787;
+  --blue:      #1A56DB;
+  --blue-lt:   #EBF1FD;
+  --teal:      #0A7C6E;
+  --teal-lt:   #E0F5F2;
+  --amber:     #92400E;
+  --amber-lt:  #FEF3C7;
+  --violet:    #5B21B6;
+  --violet-lt: #EDE9FE;
+  --rose:      #9F1239;
+  --rose-lt:   #FFE4E6;
+  --green:     #166534;
+  --green-lt:  #F0FDF4;
+  --sidebar-w: 268px;
+  --header-h:  52px;
+  --r:         8px;
+  --r2:        14px;
+  --sh:        0 1px 4px rgba(0,0,0,.07),0 2px 12px rgba(0,0,0,.05);
+  --sh2:       0 4px 20px rgba(0,0,0,.1),0 2px 8px rgba(0,0,0,.06);
+  --sh3:       0 12px 48px rgba(0,0,0,.14),0 4px 16px rgba(0,0,0,.08);
+}
+
+/* ══════════════════════════════════════════
+   RESET
+══════════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px;-webkit-font-smoothing:antialiased;scroll-behavior:smooth}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;overflow-x:hidden}
+a{color:var(--blue);text-decoration:none}
+button{font-family:inherit;cursor:pointer;border:none;background:none}
+img,svg{display:block;max-width:100%}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+/* ══════════════════════════════════════════
+   VIEWS
+══════════════════════════════════════════ */
+.view{display:none}
+.view.active{display:block}
+#readerView{display:none;flex-direction:column;min-height:100vh}
+#readerView.active{display:flex}
+
+/* ══════════════════════════════════════════
+   LANDING
+══════════════════════════════════════════ */
+.land-nav{
+  position:sticky;top:0;z-index:100;height:56px;
+  background:rgba(247,246,242,.95);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+}
+.land-nav-inner{
+  max-width:1100px;margin:0 auto;height:100%;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 24px;
+}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;color:var(--ink)}
+.brand-mark{
+  background:var(--ink);color:var(--bg);
+  font-size:10px;font-weight:700;padding:3px 7px;
+  border-radius:5px;letter-spacing:.06em
+}
+.btn-nav{
+  background:var(--ink);color:#fff;
+  font-size:13px;font-weight:600;
+  padding:8px 18px;border-radius:100px;
+  transition:transform .15s,box-shadow .15s;
+}
+.btn-nav:hover{transform:translateY(-1px);box-shadow:var(--sh2)}
+
+.hero{
+  padding:80px 24px 64px;
+  background:radial-gradient(ellipse 60% 50% at 70% 40%,rgba(26,86,219,.07) 0%,transparent 65%),
+             radial-gradient(ellipse 40% 40% at 20% 80%,rgba(10,124,110,.06) 0%,transparent 65%),
+             var(--bg);
+}
+.hero-inner{max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:64px;flex-wrap:wrap}
+.hero-copy{flex:1;min-width:280px}
+.hero-badge{
+  display:inline-block;font-size:11px;font-weight:700;
+  text-transform:uppercase;letter-spacing:.1em;
+  color:var(--blue);background:var(--blue-lt);
+  padding:5px 12px;border-radius:100px;margin-bottom:20px;
+  border:1px solid rgba(26,86,219,.2);
+}
+.hero-title{
+  font-family:Georgia,serif;
+  font-size:clamp(34px,5vw,56px);
+  font-weight:700;line-height:1.12;
+  color:var(--ink);margin-bottom:18px;
+}
+.hero-title em{font-style:italic;color:var(--blue)}
+.hero-sub{font-size:17px;line-height:1.75;color:var(--ink3);max-width:500px;margin-bottom:24px}
+.hero-stats{display:flex;gap:20px;flex-wrap:wrap;font-size:13px;color:var(--ink3);margin-bottom:28px}
+.hero-btns{display:flex;gap:12px;flex-wrap:wrap}
+.btn-primary{
+  display:inline-flex;align-items:center;gap:6px;
+  background:var(--blue);color:#fff;
+  font-size:15px;font-weight:600;
+  padding:12px 24px;border-radius:100px;border:none;cursor:pointer;
+  transition:transform .15s,box-shadow .15s;
+}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(26,86,219,.3)}
+.btn-ghost{
+  display:inline-flex;align-items:center;
+  background:transparent;color:var(--ink);
+  font-size:15px;font-weight:500;
+  padding:12px 22px;border-radius:100px;
+  border:1.5px solid var(--border2);cursor:pointer;
+  transition:all .15s;
+}
+.btn-ghost:hover{border-color:var(--ink);background:var(--s2)}
+
+/* Book mockup */
+.hero-visual{flex-shrink:0}
+.book{position:relative;width:220px;animation:bookFloat 6s ease-in-out infinite;filter:drop-shadow(0 16px 32px rgba(0,0,0,.18))}
+@keyframes bookFloat{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-10px) rotate(-1deg)}}
+.book-spine{position:absolute;left:0;top:6px;bottom:6px;width:20px;background:#0A2763;border-radius:6px 0 0 6px;transform:perspective(500px) rotateY(-28deg);transform-origin:right center}
+.book-cover{margin-left:16px;background:linear-gradient(140deg,#1A56DB 0%,#0A2763 100%);border-radius:0 10px 10px 0;padding:22px;min-height:280px;display:flex;flex-direction:column;gap:16px}
+.book-cover-title{font-family:Georgia,serif;font-size:16px;font-weight:700;color:#fff;line-height:1.3}
+.book-toc{display:flex;flex-direction:column;gap:5px;flex:1}
+.btp{font-size:10.5px;color:rgba(255,255,255,.55);padding:5px 8px;background:rgba(255,255,255,.08);border-radius:5px;transition:all .3s}
+.btp.active{background:rgba(255,255,255,.2);color:#fff}
+
+/* Chapter grid */
+.chapter-section{padding:64px 24px;background:var(--surface)}
+.section-wrap{max-width:1100px;margin:0 auto}
+.section-h{font-family:Georgia,serif;font-size:32px;font-weight:700;color:var(--ink);text-align:center;margin-bottom:40px}
+.chapter-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.chapter-card{
+  background:var(--bg);border:1px solid var(--border);
+  border-radius:var(--r);padding:18px;cursor:pointer;
+  transition:all .2s;text-align:left;border-top:3px solid transparent;
+}
+.chapter-card:hover{transform:translateY(-3px);box-shadow:var(--sh2);border-top-color:var(--blue)}
+.cc-num{font-size:10px;font-weight:700;color:var(--ink4);margin-bottom:6px;font-family:monospace}
+.cc-title{font-family:Georgia,serif;font-size:13.5px;font-weight:600;color:var(--ink);line-height:1.35;margin-bottom:4px}
+.cc-dom{font-size:11px;color:var(--ink4)}
+
+/* Features */
+.feat-section{padding:64px 24px;background:var(--ink)}
+.feat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;max-width:1100px;margin:0 auto}
+.feat-card{padding:22px;border-radius:var(--r2);border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);transition:background .2s}
+.feat-card:hover{background:rgba(255,255,255,.06)}
+.feat-icon{font-size:24px;margin-bottom:10px}
+.feat-card h3{font-size:14px;font-weight:600;color:#fff;margin-bottom:5px}
+.feat-card p{font-size:13px;line-height:1.6;color:rgba(255,255,255,.5)}
+
+/* ══════════════════════════════════════════
+   READER
+══════════════════════════════════════════ */
+.prog-rail{position:fixed;top:0;left:0;right:0;z-index:300;height:3px;background:var(--border)}
+.prog-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--blue),var(--teal));transition:width .5s ease}
+
+.rdr-header{
+  position:fixed;top:3px;left:0;right:0;z-index:200;height:var(--header-h);
+  background:rgba(247,246,242,.96);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+  display:grid;grid-template-columns:auto 1fr auto;
+  align-items:center;gap:12px;padding:0 16px;
+}
+.hamburger{width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:var(--r);color:var(--ink2);transition:background .15s;cursor:pointer;flex-shrink:0}
+.hamburger:hover{background:var(--s2)}
+.hamburger svg{width:18px;height:18px}
+.header-title{font-size:13px;font-weight:600;color:var(--ink2);text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.header-right{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.icon-btn{width:34px;height:34px;display:flex;align-items:center;justify-content:center;color:var(--ink3);border-radius:var(--r);transition:all .15s;cursor:pointer}
+.icon-btn:hover{background:var(--s2);color:var(--ink)}
+.home-btn{font-size:12px;font-weight:600;color:var(--ink3);padding:6px 12px;border-radius:100px;border:1px solid var(--border);transition:all .15s}
+.home-btn:hover{color:var(--ink);border-color:var(--ink2);background:var(--s2)}
+
+/* Search overlay */
+.search-overlay{
+  position:fixed;inset:0;z-index:500;
+  background:rgba(24,22,15,.65);backdrop-filter:blur(4px);
+  display:none;flex-direction:column;align-items:center;
+  padding:72px 16px 0;
+}
+.search-overlay.open{display:flex}
+.search-box{
+  width:100%;max-width:540px;display:flex;align-items:center;gap:10px;
+  background:var(--surface);border-radius:var(--r2);
+  padding:0 16px;box-shadow:var(--sh3);border:1.5px solid var(--blue);
+}
+.search-box svg{color:var(--ink4);flex-shrink:0;width:16px;height:16px}
+#searchInput{flex:1;border:none;outline:none;background:none;font-size:17px;color:var(--ink);padding:15px 0;font-family:inherit}
+.s-clear{width:28px;height:28px;border-radius:50%;background:var(--s2);color:var(--ink3);font-size:12px;flex-shrink:0;cursor:pointer;border:none;display:flex;align-items:center;justify-content:center}
+.s-clear:hover{background:var(--s3)}
+.search-results{width:100%;max-width:540px;margin-top:10px;background:var(--surface);border-radius:var(--r2);overflow:hidden;box-shadow:var(--sh3);max-height:360px;overflow-y:auto}
+.sr-empty{padding:20px;text-align:center;font-size:14px;color:var(--ink4)}
+.sr-item{padding:14px 18px;cursor:pointer;border-bottom:1px solid var(--border);transition:background .12s}
+.sr-item:last-child{border-bottom:none}
+.sr-item:hover{background:var(--blue-lt)}
+.sr-ch{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--blue);margin-bottom:3px}
+.sr-snip{font-size:13px;color:var(--ink2);line-height:1.5}
+.sr-snip mark{background:#FEF3C7;color:var(--amber);padding:0 2px;border-radius:2px;font-style:normal}
+
+/* Layout */
+.rdr-layout{display:flex;padding-top:calc(var(--header-h) + 3px);min-height:100vh;position:relative}
+
+/* Sidebar */
+.sidebar{
+  position:fixed;
+  top:calc(var(--header-h) + 3px);
+  left:0;bottom:0;width:var(--sidebar-w);
+  background:var(--surface);border-right:1px solid var(--border);
+  overflow-y:auto;z-index:150;
+  transform:translateX(0);transition:transform .3s cubic-bezier(.4,0,.2,1);
+  will-change:transform;
+}
+.sidebar.hidden{transform:translateX(calc(-1 * var(--sidebar-w)))}
+.sb-inner{padding:14px 10px}
+.sb-head{display:flex;align-items:center;justify-content:space-between;padding:4px 6px 14px}
+.sb-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--ink4)}
+.sb-count{font-size:11px;font-family:monospace;color:var(--ink4)}
+.toc{display:flex;flex-direction:column;gap:2px}
+.toc-btn{
+  display:flex;align-items:center;gap:8px;
+  padding:7px 8px;border-radius:var(--r);
+  cursor:pointer;transition:background .12s,color .12s;
+  color:var(--ink3);font-size:12.5px;font-weight:400;
+  border:1px solid transparent;text-align:left;width:100%;background:none;
+}
+.toc-btn:hover{background:var(--s2);color:var(--ink)}
+.toc-btn.active{background:var(--blue-lt);color:var(--blue);font-weight:600;border-color:rgba(26,86,219,.15)}
+.toc-num{font-family:monospace;font-size:9.5px;color:var(--ink4);min-width:20px;text-align:right;flex-shrink:0}
+.toc-btn.active .toc-num{color:var(--blue)}
+.toc-label{flex:1;line-height:1.35}
+.toc-check{width:14px;height:14px;border-radius:50%;flex-shrink:0;border:1.5px solid var(--border2);display:flex;align-items:center;justify-content:center;font-size:8px;transition:all .2s}
+.toc-btn.read .toc-check{background:var(--teal);border-color:var(--teal);color:#fff}
+.toc-btn.read .toc-check::after{content:'✓'}
+
+/* Backdrop */
+.sb-backdrop{display:none;position:fixed;inset:0;z-index:149;background:rgba(24,22,15,.4)}
+.sb-backdrop.on{display:block}
+
+/* Main */
+.rdr-main{flex:1;margin-left:var(--sidebar-w);transition:margin-left .3s cubic-bezier(.4,0,.2,1);min-height:calc(100vh - var(--header-h) - 3px);display:flex;flex-direction:column}
+.rdr-main.full{margin-left:0}
+.ch-content{flex:1;max-width:740px;margin:0 auto;width:100%;padding:44px 32px 24px}
+
+/* Chapter header */
+.ch-head{margin-bottom:40px;padding-bottom:32px;border-bottom:1px solid var(--border)}
+.ch-eyebrow{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--blue);margin-bottom:10px}
+.ch-badge{background:var(--blue);color:#fff;font-family:monospace;font-size:9px;padding:2px 8px;border-radius:100px}
+.ch-title{font-family:Georgia,serif;font-size:clamp(26px,4vw,40px);font-weight:700;line-height:1.15;color:var(--ink);margin-bottom:14px}
+.ch-intro{font-size:17px;line-height:1.8;color:var(--ink3)}
+.ch-meta{display:flex;gap:18px;margin-top:14px;flex-wrap:wrap}
+.ch-meta span{font-size:12px;color:var(--ink4)}
+
+/* Collapsible */
+.coll{margin-bottom:10px;border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.coll-trigger{
+  width:100%;display:flex;align-items:center;justify-content:space-between;
+  padding:14px 18px;background:var(--s2);cursor:pointer;
+  font-size:14px;font-weight:600;color:var(--ink);text-align:left;
+  border:none;font-family:inherit;transition:background .12s;
+}
+.coll-trigger:hover{background:var(--s3)}
+.coll-trigger.open{color:var(--blue)}
+.coll-icon{width:22px;height:22px;border-radius:50%;background:var(--s3);display:flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0;transition:transform .25s,background .15s}
+.coll-trigger.open .coll-icon{transform:rotate(180deg);background:var(--blue-lt);color:var(--blue)}
+.coll-body{height:0;overflow:hidden;transition:height .35s cubic-bezier(.4,0,.2,1);background:var(--surface)}
+.coll-inner{padding:18px 20px 22px}
+
+/* Prose */
+.prose p{font-size:15.5px;line-height:1.82;color:var(--ink2);margin-bottom:14px}
+.prose p:last-child{margin-bottom:0}
+.prose strong{font-weight:600;color:var(--ink)}
+.gloss{border-bottom:1.5px dashed var(--blue);cursor:help;padding:0 1px;border-radius:2px}
+.gloss:hover{background:var(--blue-lt)}
+
+/* Content blocks */
+.step-flow{margin:18px 0;display:flex;flex-direction:column;gap:10px}
+.step{display:flex;gap:14px;align-items:flex-start;padding:14px;background:var(--s2);border-radius:var(--r);border:1px solid var(--border);transition:box-shadow .15s,transform .15s}
+.step:hover{box-shadow:var(--sh);transform:translateX(3px)}
+.step-n{width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;font-family:monospace;font-size:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.step-c h4{font-size:13px;font-weight:600;margin-bottom:3px}
+.step-c p{font-size:13px;line-height:1.6;color:var(--ink3);margin:0}
+
+.callout{padding:14px 18px;border-radius:var(--r);margin:16px 0;border-left:3px solid var(--blue);background:var(--blue-lt)}
+.callout.warn{border-left-color:var(--amber);background:var(--amber-lt)}
+.callout-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px;color:var(--blue)}
+.callout.warn .callout-lbl{color:var(--amber)}
+.callout p{font-size:14px;line-height:1.65;color:var(--ink2);margin:0}
+
+.case-study{background:var(--violet-lt);border:1.5px solid rgba(91,33,182,.3);border-radius:var(--r);padding:18px 20px;margin:20px 0}
+.cs-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--violet);margin-bottom:4px}
+.cs-ttl{font-family:Georgia,serif;font-size:15px;font-weight:600;color:var(--ink);margin-bottom:10px}
+.case-study p{font-size:14px;line-height:1.72;color:var(--ink2);margin:0}
+
+.takeaways{background:var(--teal-lt);border:1.5px solid rgba(10,124,110,.3);border-radius:var(--r);padding:18px 20px;margin:28px 0}
+.takeaways-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--teal);margin-bottom:14px;display:flex;align-items:center;gap:6px}
+.takeaways ul{list-style:none;display:flex;flex-direction:column;gap:8px}
+.takeaways li{font-size:14px;line-height:1.6;color:var(--ink2);padding-left:18px;position:relative}
+.takeaways li::before{content:'→';position:absolute;left:0;color:var(--teal);font-weight:600}
+
+.diag-wrap{background:var(--s2);border:1px solid var(--border);border-radius:var(--r2);padding:18px;margin:20px 0;overflow:hidden}
+.diag-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--ink4);margin-bottom:14px}
+.diag-note{font-size:12px;color:var(--ink4);font-style:italic;text-align:center;margin-top:10px}
+.det-box{padding:14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);font-size:13.5px;line-height:1.7;min-height:56px;color:var(--ink3)}
+
+/* Diagram nodes */
+.phase-flow{display:flex;align-items:flex-start;flex-wrap:wrap;gap:4px;margin-bottom:14px}
+.ph-node{display:flex;flex-direction:column;align-items:center;padding:10px 12px;border-radius:var(--r);cursor:pointer;border:1.5px solid transparent;transition:transform .15s,box-shadow .15s;min-width:78px;text-align:center;font-size:11px;font-weight:600;line-height:1.3}
+.ph-node:hover{transform:translateY(-3px);box-shadow:var(--sh2)}
+.ph-arr{font-size:18px;color:var(--border2);display:flex;align-items:center;padding-bottom:8px}
+.apr-step{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:var(--r);cursor:pointer;border:1.5px solid transparent;font-size:13px;font-weight:600;transition:all .15s}
+.apr-step:hover{box-shadow:var(--sh);transform:translateX(3px)}
+.apr-conn{width:2px;height:10px;background:var(--border);margin-left:22px}
+.obj-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;margin-bottom:14px}
+.obj-node{background:var(--s2);border:1.5px solid var(--border);border-radius:var(--r);padding:12px 8px;text-align:center;cursor:pointer;transition:all .15s}
+.obj-node:hover{transform:translateY(-2px);box-shadow:var(--sh)}
+.intg-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.intg-node{border-radius:var(--r);padding:10px 12px;cursor:pointer;transition:all .15s;border:1.5px solid transparent}
+.intg-node:hover{transform:translateY(-2px);box-shadow:var(--sh)}
+
+/* TOC page */
+.toc-page-list{display:flex;flex-direction:column;gap:8px;margin-top:20px}
+.toc-page-btn{
+  display:flex;align-items:center;gap:14px;padding:14px 18px;
+  background:var(--s2);border-radius:var(--r);cursor:pointer;
+  border:1px solid transparent;transition:all .18s;
+  width:100%;text-align:left;
+}
+.toc-page-btn:hover{background:var(--surface);border-color:var(--blue);box-shadow:var(--sh);transform:translateX(4px)}
+.tpe-num{font-family:monospace;font-size:11px;color:var(--blue);min-width:34px;font-weight:600}
+.tpe-ttl{font-size:14px;font-weight:600;color:var(--ink);flex:1}
+.tpe-dom{font-size:12px;color:var(--ink4);width:130px}
+.tpe-arr{color:var(--border2);font-size:16px;transition:transform .15s,color .15s;flex-shrink:0}
+.toc-page-btn:hover .tpe-arr{color:var(--blue);transform:translateX(4px)}
+
+/* Quiz prompt */
+.quiz-prompt{text-align:center;padding:36px 0;border-top:1px solid var(--border);margin-top:28px}
+.quiz-prompt h3{font-family:Georgia,serif;font-size:20px;font-weight:600;margin-bottom:6px}
+.quiz-prompt p{font-size:14px;color:var(--ink3);margin-bottom:18px}
+.quiz-trig{
+  display:inline-flex;align-items:center;gap:8px;
+  background:var(--blue);color:#fff;
+  font-family:inherit;font-size:14px;font-weight:600;
+  padding:11px 22px;border-radius:100px;border:none;cursor:pointer;
+  transition:transform .15s,box-shadow .15s;
+}
+.quiz-trig:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(26,86,219,.3)}
+
+/* Footer nav */
+.ch-footer{display:flex;align-items:center;justify-content:space-between;padding:20px 32px;max-width:740px;margin:0 auto;width:100%;border-top:1px solid var(--border)}
+.nav-btn{font-size:13px;font-weight:600;color:var(--ink2);padding:8px 16px;border-radius:100px;border:1.5px solid var(--border);background:var(--surface);cursor:pointer;transition:all .15s;min-width:80px}
+.nav-btn:hover:not([disabled]){border-color:var(--blue);color:var(--blue)}
+.nav-btn[disabled]{opacity:.3;cursor:default}
+.ch-dots{display:flex;gap:5px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--border);cursor:pointer;transition:all .15s}
+.dot.cur{background:var(--blue);transform:scale(1.35)}
+.dot.done{background:var(--teal)}
+
+/* Tooltip */
+.g-tip{position:fixed;z-index:1000;pointer-events:none;background:var(--ink);border-radius:var(--r);padding:8px 14px;max-width:270px;opacity:0;transform:translateY(4px);transition:opacity .15s,transform .15s;box-shadow:var(--sh3)}
+.g-tip.show{opacity:1;transform:translateY(0)}
+.g-term{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:rgba(255,255,255,.45);margin-bottom:3px}
+.g-def{font-size:13px;line-height:1.5;color:rgba(255,255,255,.9)}
+
+/* Quiz modal */
+.quiz-overlay{position:fixed;inset:0;z-index:800;background:rgba(24,22,15,.7);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:16px}
+.quiz-overlay.open{display:flex}
+.quiz-modal{background:var(--surface);border-radius:var(--r2);width:100%;max-width:540px;box-shadow:var(--sh3);overflow:hidden;animation:mIn .22s cubic-bezier(.34,1.56,.64,1)}
+@keyframes mIn{from{opacity:0;transform:scale(.94) translateY(12px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.qm-head{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--border)}
+.qm-badge{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--blue);background:var(--blue-lt);padding:4px 10px;border-radius:100px}
+.qm-x{width:28px;height:28px;border-radius:50%;background:var(--s2);color:var(--ink3);font-size:12px;cursor:pointer;border:none;display:flex;align-items:center;justify-content:center;transition:background .15s}
+.qm-x:hover{background:var(--s3);color:var(--ink)}
+.qm-prog{height:3px;background:var(--border)}
+.qm-prog-fill{height:100%;background:var(--blue);transition:width .25s}
+.qm-body{padding:22px}
+.q-num{font-size:11px;color:var(--ink4);font-family:monospace;margin-bottom:8px}
+.q-text{font-family:Georgia,serif;font-size:18px;font-weight:600;line-height:1.35;color:var(--ink);margin-bottom:18px}
+.q-opts{display:flex;flex-direction:column;gap:8px}
+.q-opt{
+  display:flex;align-items:flex-start;gap:10px;
+  padding:13px 14px;border-radius:var(--r);
+  border:1.5px solid var(--border);cursor:pointer;
+  font-size:14px;line-height:1.5;color:var(--ink2);
+  text-align:left;background:var(--surface);
+  transition:all .15s;font-family:inherit;width:100%;
+}
+.q-opt:hover:not([disabled]){border-color:var(--blue);background:var(--blue-lt);color:var(--blue)}
+.q-opt[disabled]{cursor:default}
+.q-opt.correct{border-color:var(--teal);background:var(--teal-lt);color:var(--teal)}
+.q-opt.wrong{border-color:var(--rose);background:var(--rose-lt);color:var(--rose)}
+.opt-l{width:24px;height:24px;border-radius:50%;flex-shrink:0;background:var(--s2);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;transition:all .15s}
+.q-opt.correct .opt-l{background:var(--teal);color:#fff}
+.q-opt.wrong .opt-l{background:var(--rose);color:#fff}
+.q-expl{margin-top:12px;padding:10px 12px;background:var(--s2);border-radius:5px;font-size:13px;line-height:1.65;color:var(--ink3);display:none}
+.q-expl.show{display:block}
+.qm-foot{display:flex;justify-content:flex-end;margin-top:16px}
+.qm-next{padding:10px 22px;border-radius:100px;background:var(--blue);color:#fff;font-size:14px;font-weight:600;cursor:pointer;border:none;font-family:inherit;transition:transform .15s,box-shadow .15s;display:none}
+.qm-next:hover{transform:translateY(-1px);box-shadow:0 5px 16px rgba(26,86,219,.3)}
+.score-wrap{text-align:center;padding:16px 0}
+.score-big{font-family:Georgia,serif;font-size:56px;font-weight:700;color:var(--blue);line-height:1}
+.score-sub{font-size:15px;color:var(--ink3);margin:8px 0 10px}
+.score-msg{font-size:14px;color:var(--ink3);margin-bottom:22px;max-width:320px;margin-left:auto;margin-right:auto}
+.score-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.score-btns button{padding:10px 22px;border-radius:100px;font-size:14px;font-weight:600;cursor:pointer;border:none;font-family:inherit;transition:all .15s}
+
+/* ══════════════════════════════════════════
+   RESPONSIVE
+══════════════════════════════════════════ */
+@media(max-width:900px){
+  .sidebar{transform:translateX(calc(-1 * var(--sidebar-w)))}
+  .sidebar.mobile-open{transform:translateX(0)}
+  .sidebar.hidden{transform:translateX(calc(-1 * var(--sidebar-w)))}
+  .rdr-main{margin-left:0!important}
+  .ch-content{padding:28px 18px 18px}
+  .tpe-dom{display:none}
+}
+@media(max-width:600px){
+  .hero-inner{flex-direction:column}
+  .hero-visual{display:none}
+  .hero-title{font-size:32px}
+  .ch-footer{padding:16px}
+  .ch-dots{display:none}
+  .q-text{font-size:16px}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════
+     LANDING VIEW
+═══════════════════════════════════════ -->
+<div id="landingView" class="view active">
+  <nav class="land-nav">
+    <div class="land-nav-inner">
+      <span class="brand"><span class="brand-mark">CLM</span> Mastery</span>
+      <button class="btn-nav" id="heroStartBtn">Open Textbook →</button>
+    </div>
+  </nav>
+
+  <section class="hero">
+    <div class="hero-inner">
+      <div class="hero-copy">
+        <div class="hero-badge">Interactive Textbook · 15 Chapters · Enterprise CLM</div>
+        <h1 class="hero-title">Mastering <em>Conga CLM</em><br>on Salesforce</h1>
+        <p class="hero-sub">A complete guide to Contract Lifecycle Management — from architecture and integrations to governance and AI — for business analysts, architects, and enterprise stakeholders.</p>
+        <div class="hero-stats">
+          <span>📖 15 Chapters</span>
+          <span>🧩 Quizzes per chapter</span>
+          <span>📊 Interactive diagrams</span>
+          <span>📋 Case studies</span>
+        </div>
+        <div class="hero-btns">
+          <button class="btn-primary" id="heroReadBtn">Start Reading →</button>
+          <button class="btn-ghost" id="heroTocBtn">View Contents</button>
+        </div>
+      </div>
+      <div class="hero-visual">
+        <div class="book">
+          <div class="book-spine"></div>
+          <div class="book-cover">
+            <div class="book-cover-title">Mastering<br>Conga CLM<br>on Salesforce</div>
+            <div class="book-toc" id="bookToc"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter-section">
+    <div class="section-wrap">
+      <h2 class="section-h">What You'll Learn</h2>
+      <div class="chapter-grid" id="chapterGrid"></div>
+    </div>
+  </section>
+
+  <section class="feat-section">
+    <div class="feat-grid">
+      <div class="feat-card"><div class="feat-icon">⚡</div><h3>Interactive Diagrams</h3><p>Clickable lifecycle, approval chain, architecture, and integration diagrams.</p></div>
+      <div class="feat-card"><div class="feat-icon">🧩</div><h3>Knowledge Quizzes</h3><p>Scenario-based MCQs with instant feedback after each chapter.</p></div>
+      <div class="feat-card"><div class="feat-icon">🔍</div><h3>Glossary Tooltips</h3><p>Hover any highlighted term for an instant definition.</p></div>
+      <div class="feat-card"><div class="feat-icon">📋</div><h3>Case Studies</h3><p>Real enterprise and healthcare CLM implementation scenarios.</p></div>
+      <div class="feat-card"><div class="feat-icon">📍</div><h3>Progress Tracking</h3><p>Read progress saved in your browser across sessions.</p></div>
+      <div class="feat-card"><div class="feat-icon">🔎</div><h3>Full-Text Search</h3><p>Find any concept across all 15 chapters instantly.</p></div>
+    </div>
+  </section>
+</div>
+
+<!-- ═══════════════════════════════════════
+     READER VIEW
+═══════════════════════════════════════ -->
+<div id="readerView" class="view">
+  <div class="prog-rail"><div class="prog-fill" id="progFill"></div></div>
+
+  <header class="rdr-header">
+    <button class="hamburger" id="hambBtn" aria-label="Toggle sidebar">
+      <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+        <path d="M2 4h14M2 9h14M2 14h14"/>
+      </svg>
+    </button>
+    <div class="header-title" id="headerTitle">Table of Contents</div>
+    <div class="header-right">
+      <button class="icon-btn" id="searchBtn" aria-label="Search" title="Search">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="6.5" cy="6.5" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
+      </button>
+      <button class="home-btn" id="homeBtn">← Home</button>
+    </div>
+  </header>
+
+  <div class="search-overlay" id="searchOverlay">
+    <div class="search-box">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="6.5" cy="6.5" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
+      <input type="text" id="searchInput" placeholder="Search all chapters…" autocomplete="off" spellcheck="false">
+      <button class="s-clear" id="sClearBtn">✕</button>
+    </div>
+    <div class="search-results" id="searchResults"></div>
+  </div>
+
+  <div class="rdr-layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="sb-inner">
+        <div class="sb-head">
+          <span class="sb-label">Contents</span>
+          <span class="sb-count" id="sbCount">0 / 15</span>
+        </div>
+        <nav class="toc" id="tocNav"></nav>
+      </div>
+    </aside>
+    <div class="sb-backdrop" id="sbBackdrop"></div>
+    <main class="rdr-main" id="rdrMain">
+      <div class="ch-content" id="chContent"></div>
+      <footer class="ch-footer">
+        <button class="nav-btn" id="prevBtn">← Prev</button>
+        <div class="ch-dots" id="chDots"></div>
+        <button class="nav-btn" id="nextBtn">Next →</button>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<!-- Tooltip (portal level) -->
+<div class="g-tip" id="gTip"><div class="g-term" id="gTerm"></div><div class="g-def" id="gDef"></div></div>
+
+<!-- Quiz modal -->
+<div class="quiz-overlay" id="quizOverlay" role="dialog" aria-modal="true">
+  <div class="quiz-modal">
+    <div class="qm-head">
+      <span class="qm-badge">Chapter Quiz</span>
+      <button class="qm-x" id="quizCloseBtn">✕</button>
+    </div>
+    <div class="qm-prog"><div class="qm-prog-fill" id="quizProgFill"></div></div>
+    <div class="qm-body" id="quizBody"></div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   ALL DATA & APPLICATION LOGIC — SELF-CONTAINED
+   No external dependencies. Works offline by opening index.html.
+═══════════════════════════════════════════════════════════════ */
+
+/* ────────────────────────────────────────────────────────────
+   CONTENT DATA
+──────────────────────────────────────────────────────────── */
+const CHAPTERS = [
+  { id:0, num:null, title:'Table of Contents', intro:'Navigate all 15 chapters covering every dimension of Conga CLM on Salesforce.', isTOC:true },
+  {
+    id:1, num:'01', title:'The Business Case for Contract Lifecycle Management',
+    domain:'Strategy', readTime:'18 min',
+    intro:'Contracts are the foundation of every commercial relationship — yet most organizations manage them poorly. This chapter builds the strategic and financial case for CLM investment.',
+    sections:[
+      { title:'Why Contracts Deserve a Platform',
+        body:`Ask any general counsel how many active contracts their organization holds and the typical response is a hesitant pause followed by a rough estimate. Most organizations — even large ones — do not know the precise count of their contractual commitments. Contracts live in shared drives, email archives, and the institutional memory of employees who may have since moved on. This invisible inventory represents one of the largest sources of unmanaged risk in the enterprise.\n\nResearch consistently shows that organizations lose between <strong>5 and 9 percent of annual revenue</strong> due to poor contract management. That loss comes from: auto-renewals on contracts that should have been terminated, failure to exercise price escalation clauses, breach of delivery obligations, and regulatory penalties from non-compliant language.`,
+        callout:{ type:'info', label:'Revenue at Risk', text:'For a company with $1 billion in revenue, poor contract management costs $50M–$90M annually through missed renewals, unchecked obligations, and compliance failures.' }
+      },
+      { title:'The Limitations of Legacy Approaches',
+        body:`Before dedicated CLM platforms, organizations cobbled together contract management from general-purpose tools: a SharePoint library for documents, an Excel spreadsheet for renewal dates, email threads for negotiation history, and free-text CRM fields. Each tool solved a narrow problem but none managed the relationship between artifacts, people, and process.\n\nA sales representative creates a contract from last year's template — already superseded by a legal revision. The document goes through an email-based review generating eleven slightly different versions. The contract is eventually signed but the executed copy is saved only to the sales rep's personal drive. Six months later, the customer invokes a termination clause that no one in the business remembers agreeing to. This is the pattern that <span class="gloss" data-term="CLM">CLM</span> implementations are specifically designed to prevent.`
+      },
+      { title:'What Conga CLM Brings to Salesforce',
+        body:`<span class="gloss" data-term="Conga CLM">Conga CLM</span> is a comprehensive contract management suite built natively on Salesforce, extending the CRM platform most enterprise teams already use. The platform provides document generation through <span class="gloss" data-term="Conga Composer">Conga Composer</span>, collaboration through <span class="gloss" data-term="Conga Negotiate">Conga Negotiate</span>, approval orchestration through <span class="gloss" data-term="Conga Approvals">Conga Approvals</span>, and e-signature through Conga Sign or <span class="gloss" data-term="DocuSign">DocuSign</span>.`,
+        workflow:{ title:'The CLM Value Chain', steps:[
+          { n:'01', title:'Request', desc:'Contract need identified from Opportunity or procurement workflow' },
+          { n:'02', title:'Generate', desc:'Conga Composer merges Salesforce data into a formatted document' },
+          { n:'03', title:'Negotiate', desc:'Redlining and counterparty collaboration through Conga Negotiate' },
+          { n:'04', title:'Approve', desc:'Multi-level approval routing via Conga Approvals and Salesforce Flow' },
+          { n:'05', title:'Execute', desc:'E-signature via Conga Sign or DocuSign integration' },
+          { n:'06', title:'Manage', desc:'Obligation tracking and portfolio analytics post-execution' }
+        ]},
+        diagram:'lifecycle'
+      },
+      { title:'The Business Case Across Industries',
+        body:`In <strong>enterprise technology</strong>, complex software licensing agreements with multi-year renewals require structured data management. In <strong>healthcare</strong>, contracts must comply with HIPAA, Stark Law, and state-level regulations — CLM provides the audit trail and clause governance needed to demonstrate compliance. In <strong>financial services</strong>, vendor contracts are subject to third-party risk management requirements from regulators — CLM provides the systematic review and approval documentation those programs demand.`,
+        caseStudy:{ title:'Regional Healthcare Network', text:'A regional healthcare network with 14 hospitals managed approximately 8,000 active vendor and provider contracts across three shared drives. When their contract administrator left, the renewal tracking spreadsheet became outdated. In the following six months, the organization inadvertently renewed eleven contracts it had intended to terminate, at a total cost of $2.3 million. Following a Conga CLM implementation, they achieved centralized storage, automated renewal alerts at 120/90/30 days prior to expiration, and a full audit trail. ROI was realized within 18 months.' }
+      }
+    ],
+    takeaways:['Poor contract management costs organizations 5–9% of annual revenue through missed renewals, unchecked obligations, and compliance failures.','Legacy approaches create version confusion, visibility gaps, and audit risk.','Conga CLM on Salesforce extends CRM with document generation, negotiation, approval, e-signature, and obligation management.','The business case is strongest in healthcare, financial services, and enterprise technology.','Post-execution capabilities — obligation management, contract intelligence — often deliver the highest sustained value.']
+  },
+  {
+    id:2, num:'02', title:'The Contract Lifecycle: From Request to Renewal',
+    domain:'Contract Lifecycle', readTime:'22 min',
+    intro:'A contract does not begin when someone opens a Word document and does not end at the last signature. This chapter traces all seven phases of the complete lifecycle.',
+    sections:[
+      { title:'Understanding the Full Arc',
+        body:`The true contract lifecycle begins with a business need and ends only when all obligations have been fulfilled or the contract is formally terminated. Seven distinct phases provide the organizing logic for the entire <span class="gloss" data-term="CLM">CLM</span> system. These phases are not always linear — amendments can restart the approval phase, disputes can reopen negotiation, and renewals cycle the process back to its beginning.`,
+        workflow:{ title:'The Seven Lifecycle Phases', steps:[
+          { n:'1', title:'Request', desc:'Business need identified; request record created with intent and context' },
+          { n:'2', title:'Creation', desc:'Conga Composer merges Salesforce data into a formatted draft document' },
+          { n:'3', title:'Negotiation', desc:'Redlining, counterparty collaboration, clause library application' },
+          { n:'4', title:'Approval', desc:'Multi-stakeholder routing based on contract value and deviation profile' },
+          { n:'5', title:'Execution', desc:'E-signature ceremony; contract becomes legally binding' },
+          { n:'6', title:'Obligations', desc:'Post-execution commitment tracking and SLA monitoring' },
+          { n:'7', title:'Renewal / Amendment', desc:'Extension, modification, or formal termination' }
+        ]}
+      },
+      { title:'Phases 1–3: Request, Creation, and Negotiation',
+        body:`Every contract begins as a request. In Conga CLM, the <strong>Contract Request</strong> is a distinct record that captures the intent, context, and initial data before the document is generated. This separation allows requests to be tracked even if the resulting contract is never executed.\n\nOnce a draft is generated, the negotiation phase begins. <span class="gloss" data-term="Conga Negotiate">Conga Negotiate</span> enables tracked-changes editing in Microsoft Word while maintaining version control within Salesforce. Organizations with mature CLM practices guide these decisions with a <strong>negotiation playbook</strong> specifying acceptable positions for each clause type.`,
+        callout:{ type:'warn', label:'Key Risk Point', text:'Deviation tracking — automatically comparing proposed language against approved clause variants in the library — is one of the most valuable capabilities in high-volume negotiation environments.' }
+      },
+      { title:'Phases 4–7: Approval, Execution, and Post-Execution',
+        body:`<span class="gloss" data-term="Conga Approvals">Conga Approvals</span> orchestrates multi-stakeholder sign-off based on contract characteristics — value, type, deviations, geographic scope. A typical chain might require sales manager, finance approver, legal counsel, and executive sponsor.\n\nOnce all approvals are obtained, the system initiates the e-signature process through Conga Sign or <span class="gloss" data-term="DocuSign">DocuSign</span>. The moment of execution triggers a cascade of automation: the <span class="gloss" data-term="Obligation Manager">Obligation Manager</span> creates structured obligation records, Salesforce Orders may be generated, and notification rules alert stakeholders. The <span class="gloss" data-term="SLA Monitor">SLA Monitor</span> watches obligation records and triggers alerts as deadlines approach.`,
+        diagram:'approval',
+        caseStudy:{ title:'Global Technology Vendor', text:'A global enterprise software company managing 15,000+ active customer contracts saw negotiation averaging 23 days from draft to execution. After implementing parallel approval routing for finance and legal, automated notifications, and escalation rules triggering after 48-hour inactivity, average time dropped to 9 days — a 61% improvement. The faster process became a competitive differentiator, with several large customers citing contract speed in their buying decisions.' }
+      }
+    ],
+    takeaways:['The contract lifecycle spans seven phases: request, creation, negotiation, approval, execution, obligation management, and renewal/amendment/termination.','Contract requests should be managed as distinct records capturing business intent before document generation.','Negotiation playbooks guide decisions about acceptable clause positions and escalation thresholds.','Post-execution obligation management is where CLM delivers sustained long-term value.','Amendments, renewals, and terminations are child processes that re-engage lifecycle governance.']
+  },
+  {
+    id:3, num:'03', title:'Salesforce as the Foundation: Objects, Data, and the CRM Core',
+    domain:'Salesforce Objects', readTime:'20 min',
+    intro:'Conga CLM is architecturally integrated with Salesforce. Understanding the CRM objects that interact with CLM is a business prerequisite — not just a technical one.',
+    sections:[
+      { title:'The Salesforce Data Model for CLM',
+        body:`Conga CLM is architecturally integrated in a way that makes Salesforce's object model, security framework, and automation infrastructure the foundation of the entire CLM system. Standard objects like <span class="gloss" data-term="Account">Account</span>, <span class="gloss" data-term="Opportunity">Opportunity</span>, and Quote can be related to custom CLM objects, enabling queries and workflows that span the entire commercial data model in a single platform.`,
+        diagram:'datamodel'
+      },
+      { title:'Account, Opportunity, and Quote',
+        body:`The <strong>Account</strong> is the anchor of the contractual relationship. From an Account record, a contract manager can see all active contracts, expiration dates, total committed value, and pending obligation milestones. The Account also carries metadata influencing contract behavior: billing country determines which legal entity template is used; a government account classification might trigger additional compliance review steps.\n\nThe <strong>Opportunity</strong> drives contract creation on the sell side. It carries the total deal value (determining approval thresholds), products from the Quote, Close Date, and primary Contact. The <strong>Quote</strong> provides line-item pricing — <span class="gloss" data-term="Conga Composer">Conga Composer</span> pulls Quote data to populate pricing schedules and order form line items, eliminating manual transcription errors.`,
+        callout:{ type:'info', label:'Integration Point', text:'When Salesforce CPQ is integrated, the Quote becomes richer — carrying configured product bundles, approval-stamped discounts, and revenue recognition schedules that must be accurately reflected in the contract.' }
+      },
+      { title:'Orders, Custom Metadata, and the Audit Trail',
+        body:`Once a contract is executed, the <strong>Order</strong> object represents the commercial commitment flowing into fulfillment and finance. CLM automatically creates Order records populated with contracted products and pricing, then synchronizes to ERP systems for revenue recognition.\n\n<span class="gloss" data-term="Custom Metadata">Custom Metadata Types</span> store configuration data governing system behavior in a deployable, auditable format. In CLM implementations, Custom Metadata defines which approval workflow applies to which contract type and value, which template is selected for which jurisdiction, and which clauses are required versus optional.`
+      }
+    ],
+    takeaways:["Salesforce's standard objects — Account, Opportunity, Quote — serve as the source of truth for commercial data driving contract generation.",'The Account is the anchor of the contractual relationship, providing a consolidated view of all contracts, obligations, and compliance flags.','The Quote provides line-item pricing that eliminates manual transcription errors in contract financial schedules.','Custom Metadata provides a governable, deployable configuration layer that defines system behavior without code changes.']
+  },
+  {
+    id:4, num:'04', title:'Conga CLM Components: The Engine Room',
+    domain:'Conga Components', readTime:'25 min',
+    intro:'Conga CLM is an integrated suite where each module contributes to a seamless end-to-end lifecycle. This chapter examines every component in detail and in context.',
+    sections:[
+      { title:'An Integrated Suite Overview',
+        body:`Conga CLM is best understood as an integrated suite of capability modules. The real power emerges from how these components work together: a document generated by <span class="gloss" data-term="Conga Composer">Conga Composer</span> incorporates clauses from the <span class="gloss" data-term="Clause Library">Clause Library</span>, is reviewed through <span class="gloss" data-term="Conga Negotiate">Conga Negotiate</span>, sent for approval via <span class="gloss" data-term="Conga Approvals">Conga Approvals</span>, executed via Conga Sign, then monitored by the <span class="gloss" data-term="Obligation Manager">Obligation Manager</span>.`,
+        diagram:'components'
+      },
+      { title:'Conga Composer and the Clause Library',
+        body:`<span class="gloss" data-term="Conga Composer">Conga Composer</span> is the document generation engine. A modern Composer template can contain conditional logic including or excluding entire sections based on field values, repeating regions enumerating line items from related objects, and cross-object queries pulling data from multiple Salesforce levels. Template management is a significant ongoing operational consideration — templates must be version-controlled, tested when the data model changes, and maintained by someone with both technical Composer skills and a business understanding of the contract language.\n\nThe <span class="gloss" data-term="Clause Library">Clause Library</span> maintains individual provisions as discrete records that can be inserted into templates conditionally, selected by negotiators as alternatives to counterparty positions, and approved or retired by legal counsel through a defined governance process.`,
+        callout:{ type:'warn', label:'Governance Required', text:'Legal counsel must establish a process for proposing, reviewing, and approving new clauses. Quarterly audits should retire clauses that are no longer legally sound. The clause library degrades without active maintenance.' }
+      },
+      { title:'Conga Negotiate, Approvals, Sign, and AI',
+        body:`<span class="gloss" data-term="Conga Negotiate">Conga Negotiate</span> preserves familiar Word-based redlining while adding version control, access logging, and Salesforce integration. Each round of negotiation generates a new document version with a full comparison against the previous, and an automated deviation check against approved clause variants.\n\n<span class="gloss" data-term="Conga Approvals">Conga Approvals</span> provides the framework to express complex routing requirements as rules-based workflows. Parallel steps reduce cycle time; sequential steps ensure downstream approvers see a document that has passed upstream gates. Escalation rules fire reminders and reassignments when approvals stall.\n\n<strong>Contract Intelligence</strong> applies NLP to extract key terms from contract documents and stores them as structured metadata in Salesforce. For portfolio analysis, it answers questions that previously required days of manual research: Which vendor contracts lack data breach notification clauses? What is aggregate committed spend expiring in 90 days?`
+      }
+    ],
+    takeaways:['Conga Composer enables data-driven document generation that eliminates manual transcription and ensures CRM-to-contract consistency.','The Clause Library is both a technical component and a governance program — its value depends on ongoing curation by legal counsel.','Conga Negotiate preserves Word-based redlining while adding version control, audit trails, and deviation tracking.','Approval workflow design must balance thoroughness with efficiency — all necessary reviews without unnecessary delays.','Contract Intelligence and Obligation Manager provide post-execution analytical and operational capabilities that deliver sustained CLM value.']
+  },
+  {
+    id:5, num:'05', title:'Roles, Responsibilities, and the Human Side of CLM',
+    domain:'People & Roles', readTime:'19 min',
+    intro:'Technology is the easier part of CLM. Getting people to change how they work — and stay changed — is the real challenge. This chapter examines every stakeholder role.',
+    sections:[
+      { title:'Why People Are the Hardest Part',
+        body:`Every CLM implementation eventually confronts the same fundamental truth: <strong>the technology is the easier part.</strong> Configuring approval workflows, building document templates, and integrating e-signature are engineering problems with known solutions. Getting people to change how they work is a change management problem with no guaranteed solution. Organizations that invest heavily in CLM technology and lightly in adoption find themselves with a sophisticated system that few people use correctly and fewer people trust.`
+      },
+      { title:'Sales, Legal, and Contract Managers',
+        body:`The <strong>sales representative</strong> wants to initiate quickly, know where a contract stands, and receive a fully executed agreement fast. The ideal CLM interaction is nearly invisible — click a button on the Opportunity record, the system generates the document from data already entered, the workflow takes over.\n\n<strong>Legal counsel</strong> occupies the central position. A better approach than reviewing every contract: use deviation-tracking to create a risk-tiered process. Standard contracts with no deviations proceed through abbreviated review; contracts with deviations receive focused attention proportional to their risk profile.\n\nThe <strong>contract manager</strong> is the operational owner — responsible for moving contracts through stages efficiently and monitoring post-execution obligations. They are the primary daily users of the CLM system and their involvement in design and testing is the single most reliable predictor of implementation success.`
+      },
+      { title:'Finance, Executives, Counterparties, and Administrators',
+        body:`The <strong>finance approver</strong> reviews contracts for financial exposure, revenue recognition treatment, and budget alignment. <strong>Executive sponsors</strong> approve contracts exceeding financial or strategic thresholds — they have the fewest idle hours, so mobile-friendly approval interfaces and self-contained notification emails are essential.\n\nThe <strong>counterparty</strong> is not a CLM user but is a critical participant. Their experience of the contracting process shapes their perception of the organization's professionalism. The e-signature portal must be accessible without a Salesforce login.\n\n<strong>CLM Administrators</strong> combine platform proficiency with a business understanding of the contracting process. A CLM Admin who can configure approval workflows but doesn't understand why finance needs a separate parallel approval step will create a technically correct but practically useless configuration.`,
+        caseStudy:{ title:'Adoption Crisis at a Global Manufacturer', text:'A global manufacturer invested heavily in CLM configuration but allocated only two hours for end-user training. Within 60 days, over 40% of the sales team had reverted to creating contracts in Word and routing them by email. A role-specific retraining program, supplemented by a CLM Champion network (one trained advocate per sales team), drove adoption back above 85% within 90 days. The lesson: change management is not a one-time event.' }
+      }
+    ],
+    takeaways:['The human dimension of CLM — adoption, role design, change management — is consistently more challenging than the technical implementation.','Sales representatives need a nearly invisible CLM experience: fast initiation, status visibility, and timely execution.',"Legal counsel's role is most effective when focused on deviations, not routine review of every contract.",'Contract managers are the primary daily users and should be deeply involved in design and testing.','CLM Administrators combining technical skills with business understanding of contracting are among the most valuable assets in a CLM operation.']
+  },
+  {
+    id:6, num:'06', title:'Documents and Data: The Information Architecture of CLM',
+    domain:'Documents & Data', readTime:'21 min',
+    intro:'Modern CLM treats contracts as structured data from which documents are generated and into which document content is extracted. This shift has profound implications for what you can do with contract information.',
+    sections:[
+      { title:'Contracts as Structured Data',
+        body:`Traditional contract management treats contracts as documents to be stored and retrieved. Modern CLM treats contracts as <strong>structured data</strong>. A contract contains two kinds of information: <strong>structured data</strong> (party names, effective and expiration dates, financial terms, contract type — stored in defined Salesforce fields and queryable for reporting, integration, and analysis) and <strong>unstructured content</strong> (the prose of legal terms — stored in the document and not directly queryable without AI extraction).\n\nThe information architecture determines how much of each kind is systematically captured. An implementation capturing only structured metadata provides a scheduling and tracking layer. One that also captures clause-level content through Contract Intelligence provides deeper analytical capability.`
+      },
+      { title:'Templates, Redlines, and the Executed Document',
+        body:`A <span class="gloss" data-term="Contract Template">contract template</span> is the encoded expression of the organization's contracting standards. Version control for templates is a non-negotiable governance requirement — without it, organizations risk generating contracts from superseded templates, creating compliance gaps.\n\nA <strong>redline document</strong> shows tracked changes from one party to the other. In Conga CLM, redline documents are versioned artifacts within the contract record, providing a complete chain of custody showing every change, who proposed it, and when it was accepted or rejected.\n\nThe <strong>executed document</strong> is the legally binding artifact. Its storage must be in a format that cannot be altered after execution, in a location that is accessible but secure. Organizations in regulated industries may be required to maintain executed contracts for 7+ years.`,
+        callout:{ type:'info', label:'Data Room Concept', text:'The data room is a secure, organized repository containing the executed document, all negotiation versions, supporting attachments, and subsequent amendments — organized for quick retrieval in due diligence, regulatory audits, or litigation holds.' }
+      },
+      { title:'Metadata Design and the Audit Trail',
+        body:`<span class="gloss" data-term="Contract Metadata">Contract metadata</span> quality determines the quality of everything built on top of it. Metadata design discipline: define the minimum set of fields needed to support intended use cases, ensure all are populated through process enforcement, and expand incrementally as use cases develop. A comprehensive but inconsistently populated model is worse than a small but complete one.\n\nThe <span class="gloss" data-term="Audit Trail">audit trail</span> is the chronological log of every action on a contract. It serves operational (reconstruction of history), legal (evidence of proper process), and regulatory (HIPAA audit controls, SOX internal controls documentation) purposes.`,
+        caseStudy:{ title:'Healthcare Payer Audit Response', text:'A regional health insurance company subject to a state insurance department audit needed to produce, for 50 sample contracts, the complete chain of approvals with timestamps and evidence that no contract had been executed without required medical director sign-off. Prior to CLM, reconstruction took three weeks via email archives. Following implementation, the same documentation was produced for any contract in under five minutes through a Salesforce report.' }
+      }
+    ],
+    takeaways:['Contracts contain both structured data (queryable fields) and unstructured content (prose terms) — CLM must be designed to capture both.','Template version control and clause library governance are ongoing programs, not one-time setup tasks.','Redline version history provides the legal record of negotiation essential for post-execution dispute resolution.','Metadata design should prioritize completeness of a small, well-defined field set over comprehensive but inconsistent models.','The audit trail is a regulatory requirement in many industries — design it for completeness and long-term retention from day one.']
+  },
+  {
+    id:7, num:'07', title:'Workflow and Automation: Making the Machine Work for You',
+    domain:'Automation', readTime:'20 min',
+    intro:'Every manual step in the contract process is a source of delay, error, or inconsistency. This chapter covers the automation stack that eliminates these failure modes.',
+    sections:[
+      { title:'The Automation Stack',
+        body:`The business case for CLM automation is simple: every manual step is a source of delay, error, or inconsistency. Automation eliminates these failure modes — not by removing human judgment, but by ensuring the mechanical steps surrounding that judgment happen reliably every time.\n\nIn the Conga CLM on Salesforce environment, automation is implemented through a layered stack: <span class="gloss" data-term="Apex Trigger">Apex triggers</span> for complex record-level logic, <span class="gloss" data-term="Salesforce Flow">Salesforce Flow</span> for process-level orchestration, and <span class="gloss" data-term="Conga Workflow">Conga Workflow</span> for CLM-specific process automation.`,
+        workflow:{ title:'Automation Trigger Types', steps:[
+          { n:'1', title:'Record Change', desc:'Field update or status transition triggers a Flow or Apex trigger' },
+          { n:'2', title:'Time-Based', desc:'Scheduled Flow runs daily to check renewal windows or obligation deadlines' },
+          { n:'3', title:'User Action', desc:'Button click initiates document generation or approval process' },
+          { n:'4', title:'API Callback', desc:'External system (DocuSign, ERP) calls back to Salesforce with completion event' }
+        ]}
+      },
+      { title:'Approval Workflows, Escalations, and Notifications',
+        body:`The most important design principle for approval workflows: <strong>separate the approval decision from the review process.</strong> The automation's job is to ensure the approver receives everything needed quickly, receives a reminder if they haven't acted, and has their decision recorded accurately.\n\n<strong>Escalation rules</strong> are the safety net. When a required action is not taken on time, the system escalates — notifies someone else, reassigns the task, or takes a default action. Calibrate thresholds carefully: escalating after 4 hours generates noise; escalating after 5 business days leaves contracts stalled too long.`
+      },
+      { title:'Status Engine and Batch Jobs',
+        body:`The Contract Status Engine manages the progression of a contract's status field: Draft → In Review → Pending Approval → Approved → Sent for Signature → Executed → Active → Expiring → Expired → Terminated. <strong>Validation rules</strong> prevent illegal transitions — preventing a contract from moving to Executed without an execution date, or bypassing the Approval stage.\n\n<strong>Batch jobs</strong> handle scheduled, high-volume processing: the auto-renewal check (nightly query of all active contracts within the renewal notice window), obligation deadline monitoring (daily check of obligation records), and mass metadata updates. Salesforce's Batch Apex framework implements these within platform governor limits.`
+      }
+    ],
+    takeaways:['Automation eliminates human failure modes in mechanical process steps while preserving human judgment in decision points.','Salesforce Flow is the primary automation platform for modern CLM implementations.','Approval workflow design should separate the decision from the review process — automation supports the former.','Escalation rules require organizational design decisions about authority structures before technical configuration begins.','Validation rules preventing illegal status transitions are the last line of defense against process shortcuts.','Batch jobs handle scheduled high-volume processing unsuitable for event-driven triggers.']
+  },
+  {
+    id:8, num:'08', title:'Integration Patterns: Connecting CLM to the Enterprise',
+    domain:'Integrations', readTime:'22 min',
+    intro:'A CLM system that is properly integrated with the surrounding enterprise architecture creates a seamless data flow that eliminates manual handoffs. This chapter covers every major integration pattern.',
+    sections:[
+      { title:'The Integration Challenge',
+        body:`A contract does not exist in isolation. Data feeding into a contract comes from CRM, <span class="gloss" data-term="CPQ">CPQ</span>, and master data management systems. Data flowing out must reach <span class="gloss" data-term="ERP">ERP</span>, procurement, and finance systems. Managing these integration points well is as important as configuring the CLM platform itself. A poorly integrated system creates islands of information requiring manual reconciliation.`,
+        diagram:'integrations'
+      },
+      { title:'CPQ and DocuSign Integrations',
+        body:`<strong>CPQ Integration:</strong> When CPQ and CLM are integrated, the approved Quote becomes the trigger for contract generation. The contract document is populated with CPQ-approved pricing data — not a manually entered approximation. This integration also provides a critical governance control: contracts cannot be generated with pricing that hasn't been through the CPQ approval process.\n\n<strong>DocuSign Integration:</strong> The integration operates through the DocuSign eSignature REST API. From the user's perspective it is nearly invisible: they initiate execution in Salesforce, the contract document is sent to DocuSign, signing requests are dispatched to configured signers, and the completed document returns automatically upon execution via a callback URL.`,
+        callout:{ type:'info', label:'Audit Certificate', text:'The DocuSign audit certificate — cryptographically signed record of the signing ceremony including IP addresses, timestamps, and authentication methods — should be stored alongside the executed document as defense-in-depth evidence.' }
+      },
+      { title:'ERP, SharePoint, MuleSoft, and SSO',
+        body:`<strong>ERP Integration:</strong> For customer contracts, the integration creates Sales Orders in the ERP mirroring commercial terms. For supplier contracts, it creates Purchase Orders authorizing spending against contracted terms.\n\n<span class="gloss" data-term="MuleSoft">MuleSoft</span>, part of the Salesforce family, is the most common integration middleware for Salesforce-to-ERP data flows. A MuleSoft flow is triggered by the execution event in Salesforce, queries the contract record, transforms data into the ERP's API format, calls the ERP to create appropriate records, and handles error conditions with logging and retry mechanisms.\n\n<strong>SharePoint Integration:</strong> Organizations maintaining SharePoint as their enterprise document management platform can integrate it with Conga CLM to automatically copy executed contracts to designated SharePoint folders upon execution.`,
+        caseStudy:{ title:'Financial Services Firm Multi-System Integration', text:"A regional investment management firm implemented Conga CLM requiring: Azure AD SSO for all CLM users; DocuSign integration for e-signature; SAP integration to automatically create Purchase Orders for vendor contracts above $50,000; and SharePoint integration to archive executed documents. The SAP integration required special attention: SAP's PO creation API returned validation errors for contracts referencing unapproved cost centers. The solution implemented an asynchronous retry queue that held failed SAP calls and notified the contract manager to resolve the SAP data issue before reattempting." }
+      }
+    ],
+    takeaways:['Integration architecture is as important as CLM configuration — poorly integrated systems create manual handoffs that undermine automation goals.','CPQ integration ensures contract documents reflect approved commercial terms, governing against unauthorized pricing.','DocuSign integration requires careful design of authentication requirements matching legal validity standards.','ERP integration (typically via MuleSoft) enables automatic creation of financial records from executed contracts.','Integration maintenance requires monitoring, an integration owner, and a program for staying current with connected system roadmaps.']
+  },
+  {
+    id:9, num:'09', title:'Architecture Overview: How It All Connects',
+    domain:'Architecture', readTime:'18 min',
+    intro:'A complete system architecture view — the three layers, how data flows from Opportunity to executed contract, the security model, and environment strategy.',
+    sections:[
+      { title:'The Three-Layer Architecture',
+        body:`A well-implemented Conga CLM on Salesforce environment has three concentric layers. <strong>Layer 1 — Salesforce Core:</strong> The hub containing the Salesforce CRM data model: Account, Opportunity, Quote, Contract, Order, Task, and custom objects from Conga CLM. <strong>Layer 2 — Conga CLM Modules:</strong> Components operating as native Salesforce applications — Composer, Negotiate, Approvals, Sign, Contract Intelligence, Obligation Manager. <strong>Layer 3 — Enterprise Integration Ecosystem:</strong> DocuSign, ERP systems, SharePoint, CPQ, and the identity provider. The interfaces between layers — the data flows, trigger events, and API calls — are as architecturally significant as the components themselves.`,
+        diagram:'architecture'
+      },
+      { title:'Data Flow: Opportunity to Executed Contract',
+        body:`When the sales rep initiates contract generation, a Flow calls Conga Composer, which queries the data model — reading from Opportunity, Quote, Account, Contact — and passes the data to the selected template. Composer returns the populated document attached to the Contract record.\n\nThe Flow then updates Contract status to "In Review" and initiates Conga Approvals. The workflow evaluates contract attributes against configured routing rules, identifies required approval steps, and dispatches notifications. Once all approvals are obtained, the execution step triggers the DocuSign API. Upon completion, Salesforce receives the executed document via callback URL. The executed document triggers a cascade: contract status updates, Order creation calls the ERP, SharePoint copies the document, Obligation Manager creates obligation records, and the data room is updated.`
+      },
+      { title:'Security Architecture and Environment Strategy',
+        body:`The security architecture enforces access controls across two dimensions: <strong>object-level security</strong> (which records can each user see and edit) and <strong>field-level security</strong> (which fields on those records can each user see). Permission Sets grant specific CLM capabilities: CLM Admin permission set grants template management; Contract Manager set grants contract generation capability.\n\n<strong>Environment strategy:</strong> Minimum recommended configuration: Developer Sandbox (active configuration work), User Acceptance Testing Sandbox (business validation and training), Production (live operations). Configuration changes are developed in Dev Sandbox, promoted to UAT for business validation, then promoted to Production through a controlled change management process.`
+      }
+    ],
+    takeaways:['The CLM architecture has three layers: Salesforce core, Conga CLM modules, and the enterprise integration ecosystem.','The interfaces between components — API calls, trigger events, data flows — are as significant as the components themselves.','Security architecture requires both object-level role hierarchy controls and field-level permission sets.','A disciplined three-environment strategy (Dev, UAT, Production) prevents configuration errors from impacting live operations.','Scalability considerations should be evaluated during architecture design, not after performance problems emerge.']
+  },
+  {
+    id:10, num:'10', title:'Implementation Lifecycle: From Discovery to Go-Live',
+    domain:'Implementation', readTime:'24 min',
+    intro:'A well-scoped CLM implementation follows six disciplined phases. This chapter is your project methodology guide — from initial requirements through post-go-live hypercare.',
+    sections:[
+      { title:'The Implementation as a Program',
+        body:`Implementing Conga CLM on Salesforce typically spans <strong>6 to 12 months</strong> for an initial scope focused on a single contract type and business unit. The most common cause of CLM implementation failure is not technical — it is scoping and expectation management. Organizations that attempt to implement every CLM capability for every contract type in a single project typically produce a system that is partially configured for everything and fully configured for nothing.`,
+        workflow:{ title:'Implementation Phases', steps:[
+          { n:'1', title:'Discovery', desc:'Stakeholder interviews, current-state process mapping, requirements documentation' },
+          { n:'2', title:'Design', desc:'Technical architecture, template specs, workflow designs, integration designs' },
+          { n:'3', title:'Configuration', desc:'Template development, workflow build, integration development, security setup' },
+          { n:'4', title:'UAT', desc:'Scenario-based business validation with representative users from each role' },
+          { n:'5', title:'Training', desc:'Role-specific training, change management, adoption planning' },
+          { n:'6', title:'Go-Live & Hypercare', desc:'Production deployment with intensive support for first 4–6 weeks' }
+        ]}
+      },
+      { title:'Discovery, Design, and Configuration',
+        body:`<strong>Discovery</strong> produces: a current-state process map (including all workarounds), a requirements document organized by functional area, and non-functional requirements (performance, security, compliance constraints).\n\n<strong>Design</strong> translates requirements into technical architecture and configuration specifications. Regular design reviews with business stakeholders catch misalignments before they are built.\n\n<strong>Configuration</strong> is the most labor-intensive phase. Template development in Microsoft Word with Conga Composer merge syntax requires someone with both technical Composer skills and a business understanding of contract language. Many implementations underestimate this effort.`,
+        callout:{ type:'warn', label:'Integration Testing Risk', text:'Integration failures — a DocuSign API call that silently fails, an ERP integration creating duplicate purchase orders on retry — are harder to detect and more damaging than configuration issues. Test integrations rigorously under all error conditions.' }
+      },
+      { title:'UAT, Training, and Go-Live',
+        body:`<strong>User Acceptance Testing</strong> should be scenario-based, not feature-based. Rather than verifying that an approval workflow has three steps, an effective UAT scenario asks testers to initiate a contract request for a $5M deal with non-standard payment terms and verify that the contract routes to correct approvers in correct order, notification email contains correct information, and escalation fires correctly if an approver doesn't act within 48 hours.\n\n<strong>Training</strong> is an ongoing program, not a go-live event. Role-specific, scenario-based, and reinforced over time. <strong>Hypercare</strong> (first 4–6 weeks post-go-live): the most common issues fall into three categories — data quality, workflow configuration, and user behavior — each requiring a different response.`
+      }
+    ],
+    takeaways:['CLM implementations should be narrowly scoped for the first phase and expanded iteratively.','Discovery must capture both functional and non-functional requirements, including performance, security, and compliance constraints.','Template development requires a specialized combination of technical and legal knowledge — plan adequate time and resources.','UAT should be scenario-based rather than feature-based to catch end-to-end workflow gaps.','Training and change management are ongoing programs — the most successful implementations invest in sustained adoption support beyond the initial deployment.']
+  },
+  {
+    id:11, num:'11', title:'Governance, Compliance, and Audit Readiness',
+    domain:'Governance', readTime:'22 min',
+    intro:'CLM is not merely a technology platform — it is a governance program. This chapter covers regulatory frameworks, audit-ready process design, and data retention.',
+    sections:[
+      { title:'CLM as a Governance Program',
+        body:`CLM governance operates at three levels. At the <strong>portfolio level</strong>, governance ensures complete visibility into contractual commitments. At the <strong>process level</strong>, governance ensures contracts are created, reviewed, approved, and executed through defined, controlled processes. At the <strong>document level</strong>, governance ensures contract language meets the organization's legal standards. Organizations that implement CLM technology without building the governance program around it find that the technology quickly falls into disuse.`
+      },
+      { title:'Regulatory Frameworks',
+        body:`<strong>HIPAA</strong> affects healthcare organizations in two key areas: Business Associate Agreements (BAAs) must be in place with all vendors handling protected health information; and the security rule requires audit controls for information systems containing electronic PHI.\n\n<strong>Sarbanes-Oxley (SOX)</strong> requires internal controls over financial commitments for public companies. CLM implementations must ensure approval processes are properly documented, access controls prevent unauthorized execution, and the audit trail provides evidence for external auditor review.\n\n<strong>GDPR</strong> requires Data Processing Agreements (DPAs) with processors and sub-processors containing specific mandated provisions. The CLM system should identify which contracts require DPAs, track execution status, and alert the privacy team when regulatory changes require DPA updates.`,
+        callout:{ type:'warn', label:'Compliance by Design', text:'Compliance requirements should be designed into the CLM implementation from the outset — not retrofitted after go-live. Retroactively adding compliance controls to a live system is significantly more expensive and disruptive.' }
+      },
+      { title:'Audit Readiness and Data Retention',
+        body:`An audit-ready CLM process demonstrates, for any contract in the portfolio, the complete chain of events: who created the request, when the document was generated, which template version was used, which approvals were obtained by whom and when, whether any steps were bypassed, and when execution was completed.\n\n<strong>Data retention</strong> policies must specify minimum retention periods by contract type. Most commercial contracts: 6–10 years (statute of limitations). Healthcare contracts: potentially longer under HIPAA enforcement interpretation. The CLM system must support legal hold mechanisms that suspend normal retention schedules when litigation or investigation is anticipated.`,
+        caseStudy:{ title:'Pharmaceutical Company Compliance Program', text:'A mid-sized pharmaceutical company implemented Conga CLM as part of a compliance transformation triggered by a DOJ investigation into commercial practices. The CLM implementation included: mandatory legal review for all healthcare customer contracts, a restricted clause library for VA FSS-related provisions, automated compliance checks flagging price protection clauses for review, and an enhanced audit trail recording compliance review outcomes. The resulting system provided the evidence trail the company needed to demonstrate improved contract controls to the DOJ.' }
+      }
+    ],
+    takeaways:['CLM is a governance program — technology enables governance, but policies, accountabilities, and review processes must be built alongside it.','HIPAA, SOX, GDPR, and other regulatory frameworks impose specific requirements that must be designed into the CLM implementation from the outset.','Audit-readiness requires design choices preventing approval bypass, ensuring complete field history, and maintaining unalterable execution records.','Data retention policies must specify minimum retention periods by contract type and include legal hold mechanisms.','A Contract Governance Committee provides executive oversight ensuring CLM evolves in alignment with risk and compliance objectives.']
+  },
+  {
+    id:12, num:'12', title:'Advanced Topics: AI, Analytics, and the Future of CLM',
+    domain:'Advanced / AI', readTime:'17 min',
+    intro:'The next frontier of CLM applies artificial intelligence to contract content — unlocking portfolio analytics, predictive renewal management, and capabilities that were not practical five years ago.',
+    sections:[
+      { title:'The Intelligent Contract',
+        body:`The combination of natural language processing, machine learning, and structured CLM data infrastructure creates capabilities that were not practical even five years ago: automated extraction of key terms at scale, risk scoring of individual contracts based on language patterns, portfolio-level analytics revealing aggregate risk and opportunity across thousands of agreements, and predictive renewal management.\n\n<strong>Contract Intelligence</strong> in Conga CLM uses NLP to read contract documents, identify and extract key terms — effective dates, expiration dates, payment terms, liability caps, renewal provisions — and store them as structured metadata in Salesforce. For portfolio analysis, it answers questions requiring days of manual research: Which vendor contracts contain uncapped liability provisions? What is aggregate committed spend expiring in the next 90 days?`
+      },
+      { title:'Portfolio Analytics and Predictive Renewal',
+        body:`<strong>Portfolio analytics</strong> built on Salesforce reporting and Einstein Analytics answers strategic questions: What is total committed revenue from contracts expiring in the next 12 months? What is aggregate uncapped liability exposure across active vendor contracts compared to insurance coverage?\n\n<strong>Predictive renewal management</strong> uses data from CRM (customer engagement, support case history, satisfaction scores), CLM (contract amendment frequency, obligation fulfillment performance), and external sources to predict renewal probability for each expiring contract and prioritize renewal attention accordingly.`
+      },
+      { title:'CLM in the Revenue Operations Ecosystem',
+        body:`CLM sits at a critical juncture in the Revenue Operations ecosystem: downstream from CRM and CPQ systems managing commercial negotiation, and upstream from ERP and billing systems managing financial fulfillment. The opportunity is for CLM to be the <strong>system of record for commercial commitments</strong> — the place where what was promised to the customer is documented and trackable throughout the relationship.\n\nEmerging technologies — smart contracts on blockchain ledgers, contract data standards like ISDA CDM in financial services — may reshape CLM architectures in the coming years. Organizations implementing CLM today should design data models with awareness of these emerging standards.`
+      }
+    ],
+    takeaways:['Contract Intelligence enables AI-powered extraction of key terms from unstructured documents, transforming them into queryable structured data.','Portfolio analytics is only possible when individual contract metadata is complete and reliable — the ultimate justification for metadata discipline.','Predictive renewal management uses CRM and CLM data to forecast renewal probability and prioritize attention.','CLM is increasingly positioned as the system of record for commercial commitments within the broader RevOps ecosystem.','Emerging technologies including smart contracts and contract data standards should be monitored by CLM architects.']
+  },
+  {
+    id:13, num:'13', title:'Common Challenges and How to Overcome Them',
+    domain:'Implementation', readTime:'16 min',
+    intro:'Every CLM implementation encounters challenges. This chapter identifies the most common ones — predictable and surprising — and provides proven mitigation strategies.',
+    sections:[
+      { title:'Data Quality: The Unglamorous Foundation',
+        body:`The most pervasive and underestimated challenge in CLM implementation is <strong>data quality in the underlying Salesforce CRM.</strong> Contract generation depends on data being present and accurate in Account, Opportunity, and Quote records. Organizations that have used Salesforce primarily as a pipeline management tool often have significant data quality gaps that only surface when CLM is implemented and data is used to generate legal documents.`,
+        callout:{ type:'warn', label:'Common Mistake', text:'Do not delay CLM configuration while waiting for data cleanup to complete. Run both workstreams in parallel — configure the CLM system in a sandbox with a clean data subset, while the data quality initiative runs in production.' }
+      },
+      { title:'Template Proliferation and Adoption Resistance',
+        body:`<strong>Template proliferation</strong> is a common long-term challenge. It begins with legitimate needs — separate templates for domestic and international agreements, for government customers — and over time special cases multiply until dozens of templates exist, some rarely used, none with clear ownership. The solution: a template governance program with periodic reviews, consolidation using conditional logic, and clear ownership assignment.\n\n<strong>Legal team adoption resistance</strong> is understandable. Overcome this through partnership, not mandate. Legal counsel involved in clause library design feel ownership. Counsel who see deviation tracking allow them to focus on highest-risk changes experience direct benefit.`
+      },
+      { title:'Integration Maintenance and Measuring Success',
+        body:`<strong>Integration maintenance:</strong> Integrations straightforward at go-live can become maintenance burdens as connected systems evolve. DocuSign API updates, ERP system upgrades, CPQ version changes can all break integrations. Managing maintenance requires: automated health checks detecting failures or degradation, an integration owner responsible for staying current with roadmaps, and planned integration updates before breaking changes become production incidents.\n\n<strong>Measuring success:</strong> CLM value is largely preventive — contracts that did not auto-renew unnecessarily, disputes that did not arise, penalties avoided. Effective CLM measurement combines operational metrics (contract cycle time, approval turnaround, obligation on-time completion) with financial impact estimates (avoided renewal costs, recovered escalation clause revenue).`,
+        caseStudy:{ title:'Post-Go-Live Recovery: Manufacturing Company', text:'A global manufacturer invested heavily in CLM configuration but allocated only two hours for end-user training. Within 60 days of go-live, over 40% of the sales team had reverted to creating contracts in Word. A role-specific retraining program, supplemented by a CLM Champion network (one trained advocate per sales team), drove adoption back above 85% within 90 days. Cost of re-implementation: $120K. Cost of adequate initial training: $18K.' }
+      }
+    ],
+    takeaways:['Data quality in Salesforce is the most pervasive and underestimated challenge — address it before go-live, not after.','Template proliferation requires a governance program with periodic reviews, ownership assignments, and a consolidation strategy.','Legal team adoption resistance is best addressed through partnership and demonstrated benefit, not through mandate.','Integration maintenance requires monitoring, an integration owner, and a program for staying current with connected system roadmaps.','CLM measurement programs should combine operational metrics with financial impact estimates to demonstrate value to executives.']
+  },
+  {
+    id:14, num:'14', title:'Healthcare CLM: A Specialized Implementation Guide',
+    domain:'Healthcare', readTime:'20 min',
+    intro:'Healthcare organizations face high volume, high regulatory complexity, and high stakes. This chapter provides a specialized guide to CLM implementation in the healthcare context.',
+    sections:[
+      { title:'The Healthcare Contracting Landscape',
+        body:`Healthcare organizations face a contracting environment combining high volume, high regulatory complexity, and high financial stakes. A large hospital system may manage tens of thousands of contracts with payers, suppliers, physicians, and managed care organizations simultaneously. These contracts are subject to a battery of federal and state regulations imposing specific requirements on their content, approval, and documentation. The financial consequences of poor contract management are severe: unreimbursed care from payer contracts not reflecting current fee schedules, liability from vendor agreements lacking proper indemnification, compliance penalties from contracts violating anti-kickback provisions.`
+      },
+      { title:'Payer Contract Management and BAAs',
+        body:`<strong>Payer contracts</strong> — agreements between healthcare providers and insurance companies defining reimbursement rates — are among the most financially significant in a hospital system's portfolio. A single payer contract can govern hundreds of millions of dollars in annual reimbursement. A CLM implementation for payer contract management must capture rate schedule data in a structured, queryable form allowing revenue cycle teams to verify claims are being paid at contracted rates.\n\n<strong>HIPAA BAA management:</strong> A comprehensive program includes a dedicated BAA contract type with a template containing all HIPAA-mandated provisions, automated identification of vendor contracts requiring a BAA based on services provided, status tracking recording whether the BAA has been executed, and alert systems flagging approaching renewal dates.`
+      },
+      { title:'Physician Agreements and Compliance',
+        body:`<strong>Physician and provider agreements</strong> are subject to the <span class="gloss" data-term="Stark Law">Stark Law</span> and <span class="gloss" data-term="Anti-Kickback Statute">Anti-Kickback Statute</span>. A compliant program includes a CLM workflow routing all physician agreements through compliance department and legal counsel review, an approval step requiring documentation of the fair market value analysis supporting compensation terms (required by Stark Law), and a clause library containing pre-approved language for all elements of physician agreements with regulatory significance.`,
+        caseStudy:{ title:'Academic Medical Center Compliance Implementation', text:'An academic medical center with 2,000+ physician faculty members implemented Conga CLM following a qui tam lawsuit alleging Stark Law violations in physician compensation arrangements. The CLM implementation included a mandatory workflow requiring: (1) compliance department review; (2) independent fair market value analyst certification; (3) legal review; and (4) Medical Executive Committee notification for compensation above defined thresholds. The system also implemented automated identification of physician agreements approaching expiration, ensuring renewals went through full compliance review.' }
+      }
+    ],
+    takeaways:['Healthcare CLM must address payer contract rate management, BAA tracking, and physician agreement compliance as specialized requirements.','Payer contract management requires structured capture of rate schedule data to support revenue cycle verification.','HIPAA BAA management requires automated identification, status tracking, and renewal management integrated with the underlying service contract.','Physician agreements require compliance review workflows documenting fair market value analysis for Stark Law and Anti-Kickback Statute compliance.','The audit trail for healthcare contracts — particularly physician agreements — must be designed to support government audit requirements.']
+  },
+  {
+    id:15, num:'15', title:'Best Practices and Building a Center of Excellence',
+    domain:'Governance', readTime:'18 min',
+    intro:'A successful CLM go-live is the beginning of a program, not the end of a project. This final chapter covers the Center of Excellence model, maturity frameworks, and sustainable governance.',
+    sections:[
+      { title:'From Implementation to Program',
+        body:`The most valuable CLM capabilities — portfolio analytics, predictive renewal management, AI-powered risk analysis — are only available when the system has been running long enough to accumulate clean, reliable data. Building a <strong>CLM Center of Excellence (CoE)</strong> is the organizational mechanism for sustaining this program over time. The CoE's responsibilities span three domains: Technology (platform updates, configuration changes, integration maintenance), Process (contract cycle time monitoring, bottleneck identification), and Governance (clause library and template review, deviation trend monitoring).`
+      },
+      { title:'Governance and Training Programs',
+        body:`<strong>Template and clause governance:</strong> Include a regular review cycle (minimum annual, more frequently for high-risk contract types) reassessing each template and clause against current legal standards. Retired templates should be preserved in the archive — never deleted — to ensure historical contracts can be reviewed in context.\n\n<strong>Training programs</strong> must address three distinct requirements: Onboarding curriculum for new users (role-specific, scenario-based); Quarterly refresher programs for existing users (covering system updates and reinforcing key processes); Certification programs for CLM administrators and power users (ensuring technical depth).`
+      },
+      { title:'CLM Maturity Model',
+        body:`A five-level CLM maturity model: <strong>Level 1 — Ad Hoc:</strong> Contracts managed without systematic process or technology. <strong>Level 2 — Basic:</strong> Central storage, renewal tracking in spreadsheets. <strong>Level 3 — Managed:</strong> CLM platform in use with standard templates and approval workflows. This is where most first Conga CLM implementations land. <strong>Level 4 — Optimized:</strong> CLM integrated with CRM, ERP, and e-signature; portfolio analytics in use. <strong>Level 5 — Intelligent:</strong> AI-powered analytics, predictive renewal management, and advanced risk scoring operational.`,
+        caseStudy:{ title:'Five-Year CLM Maturity Journey', text:'A professional services firm began at Level 2 — contracts in SharePoint, renewal tracking in Excel. Year 1: Implemented Conga CLM for their master services agreement process (Level 3). Year 2: Expanded to all contract types, integrated with Salesforce CPQ and DocuSign (Level 3+). Year 3: Added ERP integration, activated portfolio analytics (Level 4). Year 4: Deployed Contract Intelligence to extract metadata from 12,000 legacy contracts. Year 5: Activated predictive renewal scoring in Einstein Analytics (Level 5). Total revenue impact in Year 5: $8.2M in retained revenue attributed to improved renewal management.' }
+      }
+    ],
+    takeaways:["A CLM go-live is the beginning of a program — the most valuable capabilities develop over time as data accumulates and practices mature.",'A CLM Center of Excellence with clear ownership of technology, process, and governance domains sustains the program.','Template and clause governance must include an annual review cycle with formal sign-off and retired template archiving.','Training programs must address new user onboarding, ongoing skill reinforcement, and CLM administrator certification.','The CLM maturity model provides a roadmap: most first implementations reach Level 3; sustained investment drives toward Level 5.']
+  }
+];
+
+const QUIZZES = {
+  1:[
+    { q:'Research indicates organizations lose approximately what percentage of annual revenue due to poor contract management?', opts:['1–2%','5–9%','15–20%','25%+'], correct:1, expl:'Studies consistently show organizations lose 5–9% of annual revenue through poor contract management — missed renewals, unchecked obligations, and compliance failures.' },
+    { q:'Which Conga CLM component is responsible for document generation?', opts:['Conga Negotiate','Conga Approvals','Conga Composer','Conga Sign'], correct:2, expl:'Conga Composer is the document generation engine that merges Salesforce data into formatted contract documents using pre-built templates.' },
+    { q:'What is the primary advantage of building CLM on Salesforce rather than as a standalone system?', opts:['Lower cost','Better document formatting','Co-location with CRM data and process','Faster e-signature'], correct:2, expl:'Building CLM on Salesforce means contracts are managed in the same environment as customer relationships, pipeline, and revenue — enabling a unified view with no duplicate data entry.' }
+  ],
+  2:[
+    { q:'In which phase does deviation tracking from the clause library play the most critical role?', opts:['Contract Request','Contract Negotiation','Contract Approval','Contract Execution'], correct:1, expl:'Deviation tracking — comparing proposed counterparty language against approved clause variants — is most valuable during negotiation, when it helps legal teams quickly identify which changes require substantive attention.' },
+    { q:'What is the architectural benefit of managing Contract Requests as distinct records before document generation?', opts:['Faster document generation','Visibility into demand even for contracts never executed','Better template selection','Improved audit trail'], correct:1, expl:'Separating the Contract Request from the resulting document allows requests to be tracked even when contracts don\'t proceed to execution.' },
+    { q:'The Obligation Manager creates records from executed contracts with which key attributes?', opts:['Only deadline dates','Responsible party, due date, and status','Financial value only','Template version used'], correct:1, expl:'Obligation Manager creates structured records for each commitment with a responsible party, due date, and status — enabling proactive tracking rather than reactive crisis response.' }
+  ],
+  3:[
+    { q:'Which Salesforce object carries the commercial terms that determine approval routing thresholds in a contract?', opts:['Account','Contact','Opportunity','Case'], correct:2, expl:'The Opportunity carries the total deal value, products from the Quote, and deal parameters that govern contract generation and approval routing — including the value threshold determining which approval chain is required.' },
+    { q:'Salesforce Custom Metadata Types are particularly valuable for CLM configuration because:', opts:['They allow unlimited records','They can be deployed through change sets making configurations auditable','They are faster to query','They support rich text fields'], correct:1, expl:'Custom Metadata can be deployed through Salesforce change sets, meaning configuration changes can be promoted from sandbox to production through a controlled, auditable process.' }
+  ],
+  4:[
+    { q:'What is the most common long-term operational challenge with contract templates?', opts:['Template generation being too slow','Template proliferation requiring too many to maintain','Templates not supporting PDF output','Templates not integrating with DocuSign'], correct:1, expl:'Template proliferation — the gradual accumulation of too many templates — is a common long-term challenge. Over time, special cases multiply until dozens of templates exist, some rarely used, none with clear ownership.' },
+    { q:'Contract Intelligence primarily uses which technology to extract key terms from contracts?', opts:['Optical character recognition only','Natural language processing','Keyword matching only','Manual data entry by administrators'], correct:1, expl:'Contract Intelligence applies Natural Language Processing (NLP) to read contract documents and identify, classify, and extract key terms, storing them as structured metadata in Salesforce.' }
+  ],
+  5:[
+    { q:'What is the most important design principle for making CLM work for sales representatives?', opts:['Give sales reps approval authority','Make the CLM interaction nearly invisible — fast initiation, status visibility, timely execution','Require sales reps to learn template configuration','Allow sales reps to bypass approval workflows'], correct:1, expl:"Sales reps want to initiate quickly, know where a contract stands, and receive an executed agreement fast. The ideal CLM experience is nearly invisible." },
+    { q:'The most effective approach to overcoming legal team adoption resistance is:', opts:['Executive mandate requiring use of the system','Involving legal counsel in design and demonstrating personal benefit','Bypassing legal review for standard contracts','Hiring new legal staff familiar with CLM systems'], correct:1, expl:'Partnership and demonstrated benefit consistently outperform mandate. Legal counsel involved in clause library design feel ownership and become advocates rather than resisters.' }
+  ],
+  6:[{ q:'Which principle best guides contract metadata field design?', opts:['Define every potentially useful field to maximize future analytics','Define the minimum field set needed for intended use cases and ensure complete population','Only capture fields required by regulators','Match fields exactly to the contract document structure'], correct:1, expl:'The discipline is to define the minimum set of fields needed to support intended use cases, ensure all are populated through process enforcement, and expand incrementally as use cases develop.' }],
+  7:[
+    { q:'What is the key architectural principle for approval workflow design?', opts:['Build workflows that guide the review process','Separate the approval decision from the review process','Require sequential approval from all stakeholders','Minimize the number of approval steps to one'], correct:1, expl:"The automation's job is to ensure the approver receives what they need to decide, receives a reminder if they haven't acted, and has their decision recorded accurately. The review process itself is not an automation concern." },
+    { q:'What is the primary purpose of validation rules on contract status transitions?', opts:['Improving system performance','Preventing illegal transitions that would bypass required process steps','Enforcing document formatting requirements','Controlling user interface display'], correct:1, expl:'Status validation rules — preventing a contract from moving to Executed without an execution date, or bypassing the Approval stage — are the last line of defense against process shortcuts.' }
+  ],
+  8:[
+    { q:'What governance control does CPQ integration provide in the CLM context?', opts:['Faster contract generation','Ensures contract documents reflect approved commercial terms — preventing unauthorized pricing','Eliminates the need for approval workflows','Provides real-time contract analytics'], correct:1, expl:"CPQ integration means contracts cannot be generated with pricing that hasn't been through the CPQ approval process. This is a critical governance control." },
+    { q:'Which middleware is most commonly used for Salesforce-to-ERP integration in CLM implementations?', opts:['Apache Kafka','MuleSoft','IBM MQ','Azure Service Bus'], correct:1, expl:'MuleSoft, part of the Salesforce family, is the most common integration middleware for Salesforce-to-ERP data flows, providing API connectivity, data transformation, error handling, and retry mechanisms.' }
+  ],
+  9:[{ q:'In the three-layer CLM architecture, which layer contains the Conga CLM modules?', opts:['Layer 1: Salesforce Core','Layer 2: Conga CLM Modules','Layer 3: Enterprise Integration Ecosystem','Layer 4: External Systems'], correct:1, expl:'The three layers are: Layer 1 (Salesforce Core with data model), Layer 2 (Conga CLM modules operating as native Salesforce applications), and Layer 3 (enterprise integration ecosystem including DocuSign, ERP, SharePoint).' }],
+  10:[
+    { q:'What is the most common cause of CLM implementation failure?', opts:['Technical configuration errors','Scoping and expectation management problems','Insufficient Salesforce licenses','Poor e-signature adoption'], correct:1, expl:'The most common cause of failure is not technical — it is scoping and expectation management. Organizations attempting to implement every capability for every contract type in one project produce a system partially configured for everything and fully configured for nothing.' },
+    { q:'During User Acceptance Testing, what approach produces better results than feature-based testing?', opts:['Volume testing with large data sets','Scenario-based testing that validates end-to-end workflows','Unit testing of individual configuration items','Performance testing under load'], correct:1, expl:'Scenario-based UAT asks testers to execute realistic business scenarios and verify the complete end-to-end workflow — catching integration issues and workflow gaps that feature-level testing misses.' }
+  ],
+  11:[{ q:'Which HIPAA requirement most directly affects contract management practices?', opts:['The Privacy Rule regarding patient access to records','The requirement for Business Associate Agreements with vendors handling PHI','The Security Rule password requirements','The Breach Notification Rule timeline requirements'], correct:1, expl:'HIPAA requires covered entities to have Business Associate Agreements in place with any third party creating, receiving, maintaining, or transmitting protected health information on their behalf.' }],
+  12:[{ q:'What is the primary prerequisite for meaningful portfolio analytics in CLM?', opts:['A dedicated analytics platform separate from Salesforce','Complete and reliable contract metadata across the portfolio','AI-powered extraction from all legacy documents','Executive sponsorship for analytics initiatives'], correct:1, expl:'Portfolio analytics is only as powerful as the underlying data. Complete and reliable contract metadata — consistently populated across the portfolio — is the prerequisite for analytical queries that provide strategic intelligence.' }],
+  13:[{ q:'What is the recommended approach when data cleanup and CLM configuration are both needed?', opts:['Complete data cleanup first, then begin CLM configuration','Begin CLM configuration only after data quality is certified','Run both workstreams in parallel — configure in sandbox with clean data subset while cleaning production data','Skip data cleanup and rely on CLM validation rules to enforce quality'], correct:2, expl:'Run both workstreams in parallel — configure the CLM system in a sandbox with a clean data subset, while the data quality initiative runs in production. This prevents either workstream from becoming a blocker.' }],
+  14:[{ q:'Under the Stark Law, what documentation is specifically required when setting physician compensation levels?', opts:['CEO approval of the compensation amount','A Fair Market Value analysis certifying the compensation is consistent with FMV','A peer review by other physicians','Insurance coverage verification'], correct:1, expl:'The Stark Law requires that physician compensation arrangements comply with specific exceptions, almost all of which require that compensation reflects fair market value.' }],
+  15:[
+    { q:'At which CLM maturity level does an organization typically land after their first Conga CLM implementation?', opts:['Level 1 — Ad Hoc','Level 2 — Basic','Level 3 — Managed','Level 5 — Intelligent'], correct:2, expl:'Most first implementations of Conga CLM on Salesforce move an organization from Level 1 or 2 to Level 3 — Managed, characterized by a CLM platform in use with standard templates and approval workflows.' },
+    { q:'What is the recommended minimum frequency for reviewing the clause library and template library?', opts:['Every 5 years','Annually, with more frequent reviews for high-risk contract types','Only when a legal dispute arises','Whenever new templates are needed'], correct:1, expl:'Templates and clauses should be reviewed at minimum annually, and more frequently for contract types with high legal risk or regulatory sensitivity.' }
+  ]
+};
+
+const GLOSSARY = {
+  'Account':'Salesforce standard object representing a legal entity that is a party to contracts. The Account serves as the anchor of the contractual relationship in Conga CLM.',
+  'Amendment':'A formal modification to an existing executed contract that changes specific terms while preserving the original agreement. Amendments require their own approval process.',
+  'Anti-Kickback Statute':'Federal law prohibiting offering or receiving remuneration to induce healthcare referrals. Physician compensation arrangements must be designed to comply with this statute.',
+  'Apex Trigger':'Salesforce code that executes automatically before or after specific data manipulation events. Used in CLM for complex record-level automation that cannot be achieved with declarative Flow.',
+  'Audit Trail':'A chronological log of every action taken on a contract — creation, edits, approvals, rejections, execution — with timestamps and user identities. Required for regulatory compliance in many industries.',
+  'Clause Library':'A Conga CLM component that maintains pre-approved contractual language as discrete, versioned records with metadata, approval status, and alternative variants for negotiation fallback positions.',
+  'CLM':'Contract Lifecycle Management — the discipline and technology of systematically managing contracts from initial business need through negotiation, approval, execution, and post-signature performance.',
+  'Conga Approvals':'Conga CLM module providing approval orchestration — routing contracts to appropriate approvers based on configurable rules, managing parallel and sequential approval steps, and handling escalations.',
+  'Conga CLM':'A comprehensive contract lifecycle management suite built natively on Salesforce, providing document generation, negotiation, approval, e-signature, obligation management, and AI-powered analytics.',
+  'Conga Composer':"Conga CLM's document generation engine that merges data from Salesforce objects into pre-built Word templates to produce formatted contract documents.",
+  'Conga Negotiate':'Conga CLM module enabling collaborative contract redlining in Microsoft Word with version control, access logging, deviation tracking, and Salesforce integration maintained throughout.',
+  'Conga Workflow':"Conga CLM's process automation component, used alongside Salesforce Flow to orchestrate CLM-specific workflows including notifications, escalations, and status management.",
+  'Contract Metadata':'Structured data fields on the Salesforce Contract record capturing key attributes — dates, values, parties, type, status — that enable reporting, integration, automation, and compliance.',
+  'Contract Template':'A Microsoft Word document with Conga Composer merge field markers that is populated with Salesforce data at generation time to produce a formatted contract document.',
+  'CPQ':'Configure, Price, Quote — software managing the complex commercial arithmetic of enterprise deals: product configuration rules, pricing waterfall calculations, volume discounts, and bundling arrangements.',
+  'Custom Metadata':'Salesforce Custom Metadata Types — a mechanism for storing configuration data governing system behavior in a deployable, auditable format that can be promoted through change sets.',
+  'DocuSign':'The market-leading electronic signature platform, commonly integrated with Conga CLM to manage signing ceremonies and return completed executed documents to Salesforce via callback.',
+  'ERP':'Enterprise Resource Planning — systems like SAP, Oracle ERP Cloud, NetSuite, or Microsoft Dynamics that are the system of record for financial commitments and into which contract execution data flows.',
+  'MuleSoft':'An integration platform (part of the Salesforce family) providing API connectivity, data transformation, error handling, and retry mechanisms for connecting Salesforce to ERP and other enterprise systems.',
+  'Obligation Manager':'Conga CLM component that creates and tracks structured obligation records from executed contracts, monitoring deadlines and triggering alerts as commitments approach their due dates.',
+  'Opportunity':'Salesforce standard object representing a potential commercial transaction — a deal in progress with value, probability, and products. The primary driver of contract creation in sell-side CLM implementations.',
+  'Salesforce Flow':"Salesforce's declarative automation platform — the primary mechanism for process-level automation in CLM implementations, replacing Process Builder for most use cases.",
+  'SLA Monitor':'Conga CLM component that monitors obligation and contract deadline records, triggering configurable alerts at defined intervals before due dates to enable proactive management.',
+  'Stark Law':'Federal law prohibiting physician referrals to entities with which the physician has a financial relationship, subject to specific exceptions. Requires fair market value analysis for physician compensation.'
+};
+
+/* ────────────────────────────────────────────────────────────
+   APPLICATION STATE
+──────────────────────────────────────────────────────────── */
+let currentId = 0;
+let sidebarOpen = true;
+
+// Load persisted progress
+let progress = {};
+try { progress = JSON.parse(localStorage.getItem('clm_p') || '{}'); } catch(e) {}
+
+function saveProgress() {
+  try { localStorage.setItem('clm_p', JSON.stringify(progress)); } catch(e) {}
+}
+
+/* ────────────────────────────────────────────────────────────
+   DOM HELPERS
+──────────────────────────────────────────────────────────── */
+function $(id) { return document.getElementById(id); }
+
+/* ────────────────────────────────────────────────────────────
+   LANDING PAGE
+──────────────────────────────────────────────────────────── */
+function buildLanding() {
+  // Book preview cycling items
+  const bToc = $('bookToc');
+  CHAPTERS.filter(c => !c.isTOC).slice(0, 6).forEach((ch, i) => {
+    const d = document.createElement('div');
+    d.className = 'btp' + (i === 0 ? ' active' : '');
+    d.textContent = 'Ch.' + ch.num + ' ' + ch.title.substring(0, 24) + '…';
+    bToc.appendChild(d);
+  });
+  let btpIdx = 0;
+  const btpItems = bToc.querySelectorAll('.btp');
+  setInterval(() => {
+    btpItems[btpIdx].classList.remove('active');
+    btpIdx = (btpIdx + 1) % btpItems.length;
+    btpItems[btpIdx].classList.add('active');
+  }, 2000);
+
+  // Chapter grid
+  const grid = $('chapterGrid');
+  CHAPTERS.filter(c => !c.isTOC).forEach(ch => {
+    const btn = document.createElement('button');
+    btn.className = 'chapter-card';
+    btn.innerHTML = '<div class="cc-num">Chapter ' + ch.num + '</div><div class="cc-title">' + ch.title + '</div><div class="cc-dom">' + ch.domain + ' · ' + ch.readTime + '</div>';
+    btn.addEventListener('click', () => startReading(ch.id));
+    grid.appendChild(btn);
+  });
+
+  // Nav button listeners
+  $('heroStartBtn').addEventListener('click', () => startReading(1));
+  $('heroReadBtn').addEventListener('click', () => startReading(1));
+  $('heroTocBtn').addEventListener('click', () => startReading(0));
+}
+
+/* ────────────────────────────────────────────────────────────
+   VIEW SWITCHING
+──────────────────────────────────────────────────────────── */
+function startReading(id) {
+  $('landingView').classList.remove('active');
+  $('readerView').classList.add('active');
+  showChapter(id !== undefined ? id : 1);
+}
+
+function goHome() {
+  $('readerView').classList.remove('active');
+  $('landingView').classList.add('active');
+}
+
+/* ────────────────────────────────────────────────────────────
+   READER INIT
+──────────────────────────────────────────────────────────── */
+function initReader() {
+  buildTOC();
+  buildDots();
+
+  $('hambBtn').addEventListener('click', toggleSidebar);
+  $('sbBackdrop').addEventListener('click', closeSidebar);
+  $('homeBtn').addEventListener('click', goHome);
+  $('prevBtn').addEventListener('click', () => { if (currentId > 0) showChapter(currentId - 1); });
+  $('nextBtn').addEventListener('click', () => { if (currentId < CHAPTERS.length - 1) showChapter(currentId + 1); });
+
+  $('searchBtn').addEventListener('click', openSearch);
+  $('sClearBtn').addEventListener('click', closeSearch);
+  $('searchInput').addEventListener('input', doSearch);
+  $('searchOverlay').addEventListener('click', e => { if (e.target === $('searchOverlay')) closeSearch(); });
+
+  $('quizCloseBtn').addEventListener('click', () => $('quizOverlay').classList.remove('open'));
+  $('quizOverlay').addEventListener('click', e => { if (e.target === $('quizOverlay')) $('quizOverlay').classList.remove('open'); });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { closeSearch(); $('quizOverlay').classList.remove('open'); }
+  });
+
+  // Tooltip delegation
+  document.addEventListener('mouseover', e => {
+    const el = e.target.closest('.gloss');
+    if (el) showTip(el);
+  });
+  document.addEventListener('mouseout', e => {
+    if (e.target.closest('.gloss')) hideTip();
+  });
+}
+
+/* ────────────────────────────────────────────────────────────
+   CHAPTER NAVIGATION
+──────────────────────────────────────────────────────────── */
+function showChapter(id) {
+  const ch = CHAPTERS.find(c => c.id === id);
+  if (!ch) return;
+  currentId = id;
+
+  renderChapter(ch);
+  updateTOC(id);
+  updateDots();
+  updateNavBtns();
+  updateProgress();
+
+  $('headerTitle').textContent = ch.isTOC ? 'Table of Contents' : 'Ch. ' + ch.num + ' — ' + ch.title;
+
+  window.scrollTo({ top: 0, behavior: 'instant' });
+
+  // Close mobile sidebar after navigation
+  if (window.innerWidth <= 900) closeSidebar();
+
+  // Mark read after 4 seconds
+  clearTimeout(window._readTimer);
+  window._readTimer = setTimeout(() => markRead(id), 4000);
+}
+
+/* ────────────────────────────────────────────────────────────
+   CHAPTER RENDERING
+──────────────────────────────────────────────────────────── */
+function renderChapter(ch) {
+  const container = $('chContent');
+  container.innerHTML = '';
+
+  if (ch.isTOC) {
+    renderTOCPage(container);
+    return;
+  }
+
+  // Chapter header
+  const head = document.createElement('div');
+  head.className = 'ch-head';
+  head.innerHTML = `
+    <div class="ch-eyebrow">
+      <span class="ch-badge">Chapter ${ch.num}</span>
+      <span>${ch.domain || ''}</span>
+    </div>
+    <h1 class="ch-title">${ch.title}</h1>
+    <p class="ch-intro">${ch.intro}</p>
+    <div class="ch-meta">
+      ${ch.readTime ? '<span>📖 ' + ch.readTime + ' read</span>' : ''}
+      ${QUIZZES[ch.id] ? '<span>🧩 ' + QUIZZES[ch.id].length + ' questions</span>' : ''}
+    </div>
+  `;
+  container.appendChild(head);
+
+  // Sections
+  if (ch.sections) {
+    ch.sections.forEach((sec, i) => {
+      const coll = document.createElement('div');
+      coll.className = 'coll';
+
+      const trigger = document.createElement('button');
+      trigger.className = 'coll-trigger' + (i === 0 ? ' open' : '');
+      trigger.innerHTML = sec.title + '<span class="coll-icon">▾</span>';
+
+      const body = document.createElement('div');
+      body.className = 'coll-body';
+
+      const inner = document.createElement('div');
+      inner.className = 'coll-inner';
+      inner.innerHTML = buildSectionHTML(sec);
+      body.appendChild(inner);
+
+      // Set initial height for first section
+      if (i === 0) {
+        // Use rAF to get accurate scrollHeight after paint
+        requestAnimationFrame(() => {
+          body.style.height = inner.scrollHeight + 'px';
+          // After expand animation, set to auto so it handles dynamic content
+          body.addEventListener('transitionend', function once() {
+            if (trigger.classList.contains('open')) body.style.height = 'auto';
+            body.removeEventListener('transitionend', once);
+          });
+        });
+      }
+
+      // Toggle handler
+      trigger.addEventListener('click', () => {
+        const isOpen = trigger.classList.contains('open');
+        if (isOpen) {
+          // Close: snap to current height then animate to 0
+          body.style.height = inner.scrollHeight + 'px';
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => { body.style.height = '0'; });
+          });
+          trigger.classList.remove('open');
+        } else {
+          // Open: animate to content height
+          body.style.height = inner.scrollHeight + 'px';
+          body.addEventListener('transitionend', function once() {
+            body.style.height = 'auto';
+            body.removeEventListener('transitionend', once);
+          }, { once: true });
+          trigger.classList.add('open');
+        }
+      });
+
+      coll.appendChild(trigger);
+      coll.appendChild(body);
+      container.appendChild(coll);
+
+      // Render diagrams that were placed as placeholders in innerHTML
+      inner.querySelectorAll('[data-diagram]').forEach(el => {
+        renderDiagram(el.dataset.diagram, el);
+      });
+    });
+  }
+
+  // Key takeaways
+  if (ch.takeaways && ch.takeaways.length) {
+    const tw = document.createElement('div');
+    tw.className = 'takeaways';
+    tw.innerHTML = '<div class="takeaways-lbl">✦ Key Takeaways</div><ul>' +
+      ch.takeaways.map(t => '<li>' + t + '</li>').join('') + '</ul>';
+    container.appendChild(tw);
+  }
+
+  // Quiz prompt
+  if (QUIZZES[ch.id]) {
+    const qp = document.createElement('div');
+    qp.className = 'quiz-prompt';
+    qp.innerHTML = `<h3>Test Your Knowledge</h3><p>Ready to check your understanding of Chapter ${ch.num}?</p>`;
+    const qBtn = document.createElement('button');
+    qBtn.className = 'quiz-trig';
+    qBtn.textContent = '🧩 Take Chapter ' + ch.num + ' Quiz (' + QUIZZES[ch.id].length + ' questions)';
+    qBtn.addEventListener('click', () => openQuiz(ch.id));
+    qp.appendChild(qBtn);
+    container.appendChild(qp);
+  }
+}
+
+function buildSectionHTML(sec) {
+  let html = '<div class="prose">';
+  if (sec.body) {
+    sec.body.trim().split(/\n\n+/).forEach(para => {
+      const t = para.trim();
+      if (t) html += '<p>' + t.replace(/\n/g, ' ') + '</p>';
+    });
+  }
+  html += '</div>';
+
+  if (sec.workflow) {
+    html += '<div style="margin:16px 0"><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--ink4);margin-bottom:10px">' + sec.workflow.title + '</div><div class="step-flow">';
+    sec.workflow.steps.forEach(s => {
+      html += '<div class="step"><div class="step-n">' + s.n + '</div><div class="step-c"><h4>' + s.title + '</h4><p>' + s.desc + '</p></div></div>';
+    });
+    html += '</div></div>';
+  }
+
+  if (sec.callout) {
+    html += '<div class="callout' + (sec.callout.type === 'warn' ? ' warn' : '') + '"><div class="callout-lbl">' + sec.callout.label + '</div><p>' + sec.callout.text + '</p></div>';
+  }
+
+  // Diagram placeholder — rendered after DOM insert
+  if (sec.diagram) {
+    html += '<div class="diag-wrap"><div class="diag-lbl">Interactive Diagram — click elements to explore</div><div data-diagram="' + sec.diagram + '"></div></div>';
+  }
+
+  if (sec.caseStudy) {
+    html += '<div class="case-study"><div class="cs-lbl">Case Study</div><div class="cs-ttl">' + sec.caseStudy.title + '</div><p>' + sec.caseStudy.text + '</p></div>';
+  }
+
+  return html;
+}
+
+function renderTOCPage(container) {
+  const readCount = Object.keys(progress).filter(k => progress[k]).length;
+  const head = document.createElement('div');
+  head.className = 'ch-head';
+  head.innerHTML = '<h1 class="ch-title">Table of Contents</h1><p class="ch-intro">15 chapters covering every dimension of Conga CLM on Salesforce.' +
+    (readCount > 0 ? ' You\'ve completed ' + readCount + ' of ' + CHAPTERS.length + ' sections.' : ' Begin with Chapter 1.') + '</p>';
+  container.appendChild(head);
+
+  const list = document.createElement('div');
+  list.className = 'toc-page-list';
+  CHAPTERS.filter(c => !c.isTOC).forEach(ch => {
+    const btn = document.createElement('button');
+    btn.className = 'toc-page-btn';
+    btn.innerHTML = '<span class="tpe-num">Ch.' + ch.num + '</span><span class="tpe-ttl">' + ch.title + '</span><span class="tpe-dom">' + (ch.domain || '') + '</span><span class="tpe-arr">' + (progress[ch.id] ? '✓' : '→') + '</span>';
+    btn.addEventListener('click', () => showChapter(ch.id));
+    list.appendChild(btn);
+  });
+  container.appendChild(list);
+}
+
+/* ────────────────────────────────────────────────────────────
+   SIDEBAR
+──────────────────────────────────────────────────────────── */
+function buildTOC() {
+  const nav = $('tocNav');
+  CHAPTERS.forEach(ch => {
+    const btn = document.createElement('button');
+    btn.className = 'toc-btn' + (progress[ch.id] ? ' read' : '');
+    btn.dataset.id = ch.id;
+    btn.innerHTML = '<span class="toc-num">' + (ch.num || '00') + '</span><span class="toc-label">' + ch.title + '</span><span class="toc-check"></span>';
+    btn.addEventListener('click', () => showChapter(ch.id));
+    nav.appendChild(btn);
+  });
+}
+
+function updateTOC(id) {
+  $('tocNav').querySelectorAll('.toc-btn').forEach(btn => {
+    const bid = parseInt(btn.dataset.id);
+    btn.classList.toggle('active', bid === id);
+    if (progress[bid]) btn.classList.add('read');
+  });
+}
+
+function toggleSidebar() { sidebarOpen ? closeSidebar() : openSidebar(); }
+
+function openSidebar() {
+  sidebarOpen = true;
+  $('sidebar').classList.remove('hidden');
+  if (window.innerWidth <= 900) {
+    $('sidebar').classList.add('mobile-open');
+    $('sbBackdrop').classList.add('on');
+  } else {
+    $('rdrMain').classList.remove('full');
+  }
+}
+
+function closeSidebar() {
+  sidebarOpen = false;
+  $('sidebar').classList.add('hidden');
+  $('sidebar').classList.remove('mobile-open');
+  $('sbBackdrop').classList.remove('on');
+  if (window.innerWidth > 900) $('rdrMain').classList.add('full');
+}
+
+/* ────────────────────────────────────────────────────────────
+   DOTS & NAV BUTTONS
+──────────────────────────────────────────────────────────── */
+function buildDots() {
+  const c = $('chDots');
+  CHAPTERS.forEach(ch => {
+    const d = document.createElement('div');
+    d.className = 'dot' + (progress[ch.id] ? ' done' : '');
+    d.dataset.id = ch.id;
+    d.title = ch.title;
+    d.addEventListener('click', () => showChapter(ch.id));
+    c.appendChild(d);
+  });
+}
+
+function updateDots() {
+  $('chDots').querySelectorAll('.dot').forEach(d => {
+    const id = parseInt(d.dataset.id);
+    d.classList.toggle('cur', id === currentId);
+    if (progress[id]) d.classList.add('done');
+  });
+}
+
+function updateNavBtns() {
+  const prev = $('prevBtn'), next = $('nextBtn');
+  prev.disabled = currentId <= 0;
+  next.disabled = currentId >= CHAPTERS.length - 1;
+  if (currentId > 0) prev.textContent = '← Ch.' + (CHAPTERS[currentId - 1].num || '');
+  if (currentId < CHAPTERS.length - 1) next.textContent = 'Ch.' + (CHAPTERS[currentId + 1].num || '') + ' →';
+}
+
+/* ────────────────────────────────────────────────────────────
+   PROGRESS
+──────────────────────────────────────────────────────────── */
+function markRead(id) {
+  if (progress[id]) return;
+  progress[id] = true;
+  saveProgress();
+  updateProgress();
+  updateTOC(currentId);
+  updateDots();
+  updateSbCount();
+  // Update toc-btn
+  const btn = $('tocNav').querySelector('[data-id="' + id + '"]');
+  if (btn) btn.classList.add('read');
+  // Update dot
+  const dot = $('chDots').querySelector('[data-id="' + id + '"]');
+  if (dot) dot.classList.add('done');
+}
+
+function updateProgress() {
+  const read = Object.keys(progress).filter(k => progress[k]).length;
+  $('progFill').style.width = Math.round(read / CHAPTERS.length * 100) + '%';
+}
+
+function updateSbCount() {
+  const read = Object.keys(progress).filter(k => progress[k]).length;
+  $('sbCount').textContent = read + ' / ' + CHAPTERS.length;
+}
+
+/* ────────────────────────────────────────────────────────────
+   SEARCH
+──────────────────────────────────────────────────────────── */
+function openSearch() {
+  $('searchOverlay').classList.add('open');
+  setTimeout(() => $('searchInput').focus(), 80);
+}
+
+function closeSearch() {
+  $('searchOverlay').classList.remove('open');
+  $('searchInput').value = '';
+  $('searchResults').innerHTML = '';
+}
+
+function doSearch() {
+  const q = $('searchInput').value.toLowerCase().trim();
+  const res = $('searchResults');
+  if (q.length < 2) { res.innerHTML = ''; return; }
+
+  const hits = [];
+  CHAPTERS.forEach(ch => {
+    let text = ch.title + ' ' + (ch.intro || '');
+    if (ch.sections) ch.sections.forEach(s => {
+      text += ' ' + s.title;
+      text += ' ' + (s.body || '').replace(/<[^>]+>/g, ' ');
+      if (s.caseStudy) text += ' ' + s.caseStudy.text;
+    });
+    if (ch.takeaways) text += ' ' + ch.takeaways.join(' ');
+    const low = text.toLowerCase();
+    if (low.includes(q)) {
+      const pos = low.indexOf(q);
+      const snip = text.substring(Math.max(0, pos - 50), Math.min(text.length, pos + 80));
+      hits.push({ ch, snip });
+    }
+  });
+
+  if (!hits.length) { res.innerHTML = '<div class="sr-empty">No results found.</div>'; return; }
+
+  res.innerHTML = '';
+  hits.slice(0, 8).forEach(h => {
+    const item = document.createElement('div');
+    item.className = 'sr-item';
+    const marked = ('…' + h.snip + '…').replace(new RegExp(q, 'gi'), m => '<mark>' + m + '</mark>');
+    item.innerHTML = '<div class="sr-ch">Ch.' + (h.ch.num || 'TOC') + ' — ' + h.ch.title + '</div><div class="sr-snip">' + marked + '</div>';
+    item.addEventListener('click', () => { closeSearch(); startReading(h.ch.id); });
+    res.appendChild(item);
+  });
+}
+
+/* ────────────────────────────────────────────────────────────
+   GLOSSARY TOOLTIP
+──────────────────────────────────────────────────────────── */
+let tipTimer = null;
+function showTip(el) {
+  const term = el.dataset.term;
+  const def = GLOSSARY[term];
+  if (!def) return;
+  clearTimeout(tipTimer);
+  $('gTerm').textContent = term;
+  $('gDef').textContent = def;
+  const tip = $('gTip');
+  tip.classList.add('show');
+  const rect = el.getBoundingClientRect();
+  const tw = 270;
+  let left = rect.left + rect.width / 2 - tw / 2;
+  left = Math.max(8, Math.min(left, window.innerWidth - tw - 8));
+  tip.style.left = left + 'px';
+  tip.style.top = '0px'; // measure first
+  const th = tip.offsetHeight;
+  const topPos = rect.top - th - 8;
+  tip.style.top = (topPos < 8 ? rect.bottom + 8 : topPos) + 'px';
+}
+function hideTip() { tipTimer = setTimeout(() => $('gTip').classList.remove('show'), 100); }
+
+/* ────────────────────────────────────────────────────────────
+   QUIZ
+──────────────────────────────────────────────────────────── */
+let quizState = {};
+
+function openQuiz(chId) {
+  const qs = QUIZZES[chId];
+  if (!qs || !qs.length) { alert('No quiz available for this chapter yet.'); return; }
+  quizState = { chId, qs, idx: 0, score: 0, answered: false };
+  $('quizOverlay').classList.add('open');
+  renderQuizQuestion();
+}
+
+function renderQuizQuestion() {
+  const { qs, idx } = quizState;
+  if (idx >= qs.length) { renderQuizScore(); return; }
+
+  const q = qs[idx];
+  $('quizProgFill').style.width = Math.round(idx / qs.length * 100) + '%';
+  quizState.answered = false;
+
+  const body = $('quizBody');
+  body.innerHTML = '';
+
+  const qNum = document.createElement('div');
+  qNum.className = 'q-num';
+  qNum.textContent = 'Question ' + (idx + 1) + ' of ' + qs.length;
+  body.appendChild(qNum);
+
+  const qText = document.createElement('div');
+  qText.className = 'q-text';
+  qText.textContent = q.q;
+  body.appendChild(qText);
+
+  const opts = document.createElement('div');
+  opts.className = 'q-opts';
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'q-opt';
+    btn.innerHTML = '<span class="opt-l">' + String.fromCharCode(65 + i) + '</span><span>' + opt + '</span>';
+    btn.addEventListener('click', () => answerQuiz(i));
+    opts.appendChild(btn);
+  });
+  body.appendChild(opts);
+
+  const expl = document.createElement('div');
+  expl.className = 'q-expl';
+  expl.textContent = q.expl;
+  body.appendChild(expl);
+
+  const foot = document.createElement('div');
+  foot.className = 'qm-foot';
+  const nextBtn = document.createElement('button');
+  nextBtn.className = 'qm-next';
+  nextBtn.style.display = 'none';
+  nextBtn.textContent = idx < qs.length - 1 ? 'Next Question →' : 'See Results →';
+  nextBtn.addEventListener('click', () => { quizState.idx++; renderQuizQuestion(); });
+  foot.appendChild(nextBtn);
+  body.appendChild(foot);
+}
+
+function answerQuiz(idx) {
+  if (quizState.answered) return;
+  quizState.answered = true;
+
+  const q = quizState.qs[quizState.idx];
+  const body = $('quizBody');
+  const optBtns = body.querySelectorAll('.q-opt');
+  const expl = body.querySelector('.q-expl');
+  const nextBtn = body.querySelector('.qm-next');
+
+  optBtns.forEach((btn, i) => {
+    btn.disabled = true;
+    if (i === q.correct) btn.classList.add('correct');
+    else if (i === idx && idx !== q.correct) btn.classList.add('wrong');
+  });
+  if (idx === q.correct) quizState.score++;
+  expl.classList.add('show');
+  nextBtn.style.display = 'inline-flex';
+}
+
+function renderQuizScore() {
+  $('quizProgFill').style.width = '100%';
+  const { score, qs, chId } = quizState;
+  const pct = Math.round(score / qs.length * 100);
+  const msg = pct === 100 ? 'Perfect score! You have a thorough understanding of this chapter.' :
+               pct >= 70  ? 'Great work! Review the questions you missed to reinforce your understanding.' :
+                            'Consider re-reading the chapter — there are key concepts to revisit.';
+
+  const body = $('quizBody');
+  body.innerHTML = '';
+
+  const wrap = document.createElement('div');
+  wrap.className = 'score-wrap';
+  wrap.innerHTML = '<div class="score-big">' + pct + '%</div><div class="score-sub">' + score + ' out of ' + qs.length + ' correct</div><div class="score-msg">' + msg + '</div>';
+
+  const btns = document.createElement('div');
+  btns.className = 'score-btns';
+
+  const retake = document.createElement('button');
+  retake.style.cssText = 'background:var(--blue);color:#fff;';
+  retake.textContent = 'Retake Quiz';
+  retake.addEventListener('click', () => openQuiz(chId));
+
+  const close = document.createElement('button');
+  close.style.cssText = 'background:var(--s2);color:var(--ink);border:1.5px solid var(--border);';
+  close.textContent = 'Close';
+  close.addEventListener('click', () => $('quizOverlay').classList.remove('open'));
+
+  btns.appendChild(retake);
+  btns.appendChild(close);
+  wrap.appendChild(btns);
+  body.appendChild(wrap);
+
+  // Persist score
+  try {
+    const saved = JSON.parse(localStorage.getItem('clm_q') || '{}');
+    saved[chId] = { pct, date: Date.now() };
+    localStorage.setItem('clm_q', JSON.stringify(saved));
+  } catch(e) {}
+}
+
+/* ────────────────────────────────────────────────────────────
+   DIAGRAMS
+──────────────────────────────────────────────────────────── */
+function renderDiagram(type, container) {
+  const wrap = document.createElement('div');
+
+  function detBox() {
+    const d = document.createElement('div');
+    d.className = 'det-box';
+    d.textContent = 'Click any element above to see details.';
+    return d;
+  }
+
+  if (type === 'lifecycle') {
+    const phases = [
+      { label:'Request',   icon:'📋', bg:'#EBF1FD', bdr:'#1A56DB', tc:'#1A56DB', detail:'Sales rep or procurement officer submits a request linked to a Salesforce Opportunity. The Contract Request record captures intent, context, and initial data before the document is generated.' },
+      { label:'Generate',  icon:'📄', bg:'#E0F5F2', bdr:'#0A7C6E', tc:'#0A7C6E', detail:'Conga Composer queries Salesforce objects (Account, Opportunity, Quote) and merges data into the selected template, applying conditional logic to include appropriate clauses and sections.' },
+      { label:'Negotiate', icon:'🤝', bg:'#FEF3C7', bdr:'#92400E', tc:'#92400E', detail:'Conga Negotiate enables tracked-changes redlining in Microsoft Word with version control in Salesforce. Deviation tracking flags proposed language outside the approved clause library range.' },
+      { label:'Approve',   icon:'✅', bg:'#EDE9FE', bdr:'#5B21B6', tc:'#5B21B6', detail:'Conga Approvals routes the contract through configured approval steps based on value, type, and deviation profile. Escalation rules prevent approvals from stalling indefinitely.' },
+      { label:'Execute',   icon:'✍️', bg:'#FFE4E6', bdr:'#9F1239', tc:'#9F1239', detail:'E-signature via Conga Sign or DocuSign. Internal signer signs first, then counterparty. The executed document is returned to Salesforce via callback, triggering downstream automation.' },
+      { label:'Manage',    icon:'⏱️', bg:'#E0F5F2', bdr:'#0A7C6E', tc:'#0A7C6E', detail:'Obligation Manager creates structured records for each commitment. SLA Monitor triggers alerts at configurable deadlines. Auto-Renewal Rule manages contract extensions.' },
+    ];
+    const flow = document.createElement('div');
+    flow.className = 'phase-flow';
+    const det = detBox();
+
+    phases.forEach((ph, i) => {
+      const node = document.createElement('div');
+      node.className = 'ph-node';
+      node.style.cssText = 'background:' + ph.bg + ';border-color:' + ph.bdr + ';color:' + ph.tc + ';';
+      node.innerHTML = '<span style="font-size:18px;display:block;margin-bottom:4px">' + ph.icon + '</span>' + ph.label;
+      node.addEventListener('click', () => {
+        det.innerHTML = '<strong style="color:' + ph.bdr + '">' + ph.icon + ' ' + ph.label + '</strong><br><span style="font-size:13px;line-height:1.65">' + ph.detail + '</span>';
+        flow.querySelectorAll('.ph-node').forEach(n => n.style.opacity = '.45');
+        node.style.opacity = '1';
+      });
+      flow.appendChild(node);
+      if (i < phases.length - 1) {
+        const arr = document.createElement('div');
+        arr.className = 'ph-arr'; arr.textContent = '→';
+        flow.appendChild(arr);
+      }
+    });
+
+    wrap.appendChild(flow);
+    wrap.appendChild(det);
+    const note = document.createElement('p');
+    note.className = 'diag-note'; note.textContent = '↺ Renewal, Amendment, or Termination can re-engage the lifecycle';
+    wrap.appendChild(note);
+
+  } else if (type === 'approval') {
+    const steps = [
+      { icon:'⚙️', role:'Auto-Route Evaluation', bg:'#EBF1FD', bdr:'#1A56DB', detail:'Conga Approvals evaluates contract attributes: value, type, jurisdiction, deviation count. Routing rules determine which approval steps are required and in what order.' },
+      { icon:'👔', role:'Sales Manager',          bg:'#FEF3C7', bdr:'#92400E', detail:'Approves commercial terms: pricing structure, discount level, deal value, payment schedule. Required for all deals above the sales approval threshold.' },
+      { icon:'💼', role:'Finance Approver',        bg:'#E0F5F2', bdr:'#0A7C6E', detail:'Reviews revenue recognition treatment, payment terms, budget alignment, and financial liability exposure. Can run in parallel with Legal review to reduce cycle time.' },
+      { icon:'⚖️', role:'Legal Counsel',           bg:'#EDE9FE', bdr:'#5B21B6', detail:'Reviews legal risk profile, negotiated deviations, and compliance with organizational standards. Uses deviation tracking to focus on non-standard terms.' },
+      { icon:'⭐', role:'Executive Sponsor',        bg:'#FFE4E6', bdr:'#9F1239', detail:'Final approval for contracts above strategic or financial threshold. Escalation rules fire after 48 hours of inactivity. Must be mobile-friendly for efficiency.' },
+    ];
+    const det = detBox();
+    steps.forEach((s, i) => {
+      const step = document.createElement('div');
+      step.className = 'apr-step';
+      step.style.cssText = 'background:' + s.bg + ';border-color:' + s.bdr + ';color:' + s.bdr + ';';
+      step.innerHTML = '<span style="font-size:18px">' + s.icon + '</span><span style="font-weight:600;font-size:13px">' + s.role + '</span><span style="margin-left:auto;font-size:10px;opacity:.7">Step ' + (i + 1) + '</span>';
+      step.addEventListener('click', () => {
+        det.innerHTML = '<strong style="color:' + s.bdr + '">' + s.icon + ' ' + s.role + '</strong><br><span style="font-size:13px;line-height:1.65">' + s.detail + '</span>';
+      });
+      wrap.appendChild(step);
+      if (i < steps.length - 1) { const conn = document.createElement('div'); conn.className = 'apr-conn'; wrap.appendChild(conn); }
+    });
+    wrap.appendChild(det);
+    const note = document.createElement('p');
+    note.className = 'diag-note'; note.textContent = '⚡ Finance and Legal can run in parallel. Escalation rules fire reminders after 48 hours of inactivity.';
+    wrap.appendChild(note);
+
+  } else if (type === 'datamodel') {
+    const objs = [
+      { icon:'🏢', name:'Account',         bg:'#EBF1FD', bdr:'#1A56DB', detail:'Anchor of the commercial relationship. Links all contracts, contacts, orders, and cases. Carries metadata influencing contract behavior (billing country, account type).' },
+      { icon:'💡', name:'Opportunity',      bg:'#E0F5F2', bdr:'#0A7C6E', detail:'Drives contract creation on the sell side. Carries deal value (determines approval thresholds), products from the Quote, Close Date, and primary Contact as counterparty signer.' },
+      { icon:'📊', name:'Quote',            bg:'#FEF3C7', bdr:'#92400E', detail:'Contains line-item pricing merged into contract documents via Conga Composer — eliminating manual transcription errors in complex deals.' },
+      { icon:'📋', name:'Contract',         bg:'#EDE9FE', bdr:'#5B21B6', detail:'Core CLM record. Tracks all metadata, status, documents, obligations, and the complete lifecycle history from request through termination.' },
+      { icon:'📦', name:'Order',            bg:'#FFE4E6', bdr:'#9F1239', detail:'Created automatically on contract execution. Synchronized to ERP for revenue recognition and financial reporting. Bridges CLM and financial systems.' },
+      { icon:'⚙️', name:'Custom Metadata',  bg:'#F0FDF4', bdr:'#166534', detail:'Stores CLM configuration: which template to use, which approval workflow applies, which clauses are required. Deployable through change sets — making CLM configuration auditable.' },
+    ];
+    const grid = document.createElement('div');
+    grid.className = 'obj-grid';
+    const det = detBox();
+    objs.forEach(obj => {
+      const node = document.createElement('div');
+      node.className = 'obj-node';
+      node.style.cssText = 'background:' + obj.bg + ';border-color:' + obj.bdr + ';';
+      node.innerHTML = '<div style="font-size:20px;margin-bottom:4px">' + obj.icon + '</div><div style="font-size:11px;font-weight:700;color:' + obj.bdr + '">' + obj.name + '</div>';
+      node.addEventListener('click', () => {
+        det.innerHTML = '<strong style="color:' + obj.bdr + '">' + obj.icon + ' ' + obj.name + '</strong><br><span style="font-size:13px;line-height:1.65">' + obj.detail + '</span>';
+      });
+      grid.appendChild(node);
+    });
+    wrap.appendChild(grid);
+    wrap.appendChild(det);
+
+  } else if (type === 'components') {
+    const comps = [
+      { icon:'📄', name:'Conga Composer',       phase:'Generate',  bg:'#EBF1FD', bdr:'#1A56DB' },
+      { icon:'📚', name:'Clause Library',        phase:'Generate',  bg:'#EBF1FD', bdr:'#1A56DB' },
+      { icon:'🗂️', name:'Template Manager',      phase:'Generate',  bg:'#EBF1FD', bdr:'#1A56DB' },
+      { icon:'🤝', name:'Conga Negotiate',       phase:'Negotiate', bg:'#FEF3C7', bdr:'#92400E' },
+      { icon:'✅', name:'Conga Approvals',       phase:'Approve',   bg:'#EDE9FE', bdr:'#5B21B6' },
+      { icon:'✍️', name:'Conga Sign',            phase:'Execute',   bg:'#FFE4E6', bdr:'#9F1239' },
+      { icon:'🧠', name:'Contract Intelligence', phase:'Analyze',   bg:'#E0F5F2', bdr:'#0A7C6E' },
+      { icon:'⏱️', name:'Obligation Manager',    phase:'Manage',    bg:'#E0F5F2', bdr:'#0A7C6E' },
+    ];
+    wrap.innerHTML = '<div style="text-align:center;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--ink4);margin-bottom:10px">Salesforce Platform Foundation</div>';
+    const box = document.createElement('div');
+    box.style.cssText = 'background:var(--s2);border:1.5px dashed var(--border2);border-radius:10px;padding:12px;';
+    const grid = document.createElement('div');
+    grid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:7px;';
+    comps.forEach(c => {
+      const n = document.createElement('div');
+      n.style.cssText = 'background:' + c.bg + ';border:1.5px solid ' + c.bdr + ';border-radius:7px;padding:9px 7px;text-align:center;font-size:11px;font-weight:600;color:' + c.bdr + ';';
+      n.innerHTML = '<div style="font-size:18px;margin-bottom:3px">' + c.icon + '</div>' + c.name + '<div style="font-size:9px;opacity:.65;margin-top:2px">' + c.phase + '</div>';
+      grid.appendChild(n);
+    });
+    box.appendChild(grid);
+    wrap.appendChild(box);
+    const note = document.createElement('p');
+    note.className = 'diag-note'; note.textContent = 'All components are native Salesforce applications — reading and writing data through the standard Salesforce object API.';
+    wrap.appendChild(note);
+
+  } else if (type === 'integrations') {
+    const intgs = [
+      { icon:'✍️', name:'DocuSign',         type:'E-Signature', bg:'#FFE4E6', bdr:'#9F1239', detail:'Sends contract for signing via REST API; receives executed document via Salesforce callback URL. Stores audit certificate with IP addresses, timestamps, and authentication methods.' },
+      { icon:'🏭', name:'ERP (SAP/Oracle)',  type:'Financial',   bg:'#FEF3C7', bdr:'#92400E', detail:'Creates Sales Orders or Purchase Orders from executed contracts. Synchronized via MuleSoft mediation with error handling and retry queues for failed API calls.' },
+      { icon:'💰', name:'Salesforce CPQ',   type:'Pricing',     bg:'#E0F5F2', bdr:'#0A7C6E', detail:'Provides approved pricing data and Quote line items that feed contract document generation. Ensures contracts cannot be generated with unapproved pricing.' },
+      { icon:'📁', name:'SharePoint',       type:'Documents',   bg:'#EBF1FD', bdr:'#1A56DB', detail:'Archives executed documents in organized folder structure. Bidirectional sync ensures accessibility from both Salesforce and SharePoint.' },
+      { icon:'🔗', name:'MuleSoft',         type:'Middleware',  bg:'#EDE9FE', bdr:'#5B21B6', detail:'API integration platform mediating Salesforce-to-ERP data flows. Provides data transformation, error handling, logging, and retry mechanisms for all system integrations.' },
+      { icon:'🔐', name:'SSO / Azure AD',   type:'Security',    bg:'#F0FDF4', bdr:'#166534', detail:'Authenticates all CLM users through centralized identity governance with MFA and conditional access. Ensures every CLM action is attributed to a specific identified user.' },
+    ];
+    const centerWrap = document.createElement('div');
+    centerWrap.style.cssText = 'display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap;';
+    const core = document.createElement('div');
+    core.style.cssText = 'background:var(--ink);border-radius:10px;padding:16px 18px;text-align:center;color:#fff;min-width:90px;align-self:center;flex-shrink:0;';
+    core.innerHTML = '<div style="font-size:20px;margin-bottom:4px">☁️</div><div style="font-size:11px;font-weight:700">Salesforce</div><div style="font-size:9px;opacity:.5;margin-top:1px">CLM Core</div>';
+    const grid = document.createElement('div');
+    grid.className = 'intg-grid'; grid.style.flex = '1';
+    const det = detBox();
+    intgs.forEach(intg => {
+      const node = document.createElement('div');
+      node.className = 'intg-node';
+      node.style.cssText = 'background:' + intg.bg + ';border-color:' + intg.bdr + ';';
+      node.innerHTML = '<div style="display:flex;align-items:center;gap:5px;margin-bottom:3px"><span style="font-size:15px">' + intg.icon + '</span><span style="font-size:11.5px;font-weight:700;color:' + intg.bdr + '">' + intg.name + '</span></div><div style="font-size:10px;color:' + intg.bdr + ';opacity:.65">' + intg.type + '</div>';
+      node.addEventListener('click', () => {
+        det.innerHTML = '<strong style="color:' + intg.bdr + '">' + intg.icon + ' ' + intg.name + '</strong><br><span style="font-size:13px;line-height:1.65">' + intg.detail + '</span>';
+      });
+      grid.appendChild(node);
+    });
+    centerWrap.appendChild(core);
+    centerWrap.appendChild(grid);
+    wrap.appendChild(centerWrap);
+    wrap.appendChild(det);
+
+  } else if (type === 'architecture') {
+    wrap.innerHTML = `
+      <div style="background:#EDE9FE;border:2px dashed #5B21B6;border-radius:12px;padding:12px">
+        <div style="font-size:10px;font-weight:700;color:#5B21B6;text-transform:uppercase;letter-spacing:.09em;margin-bottom:8px;text-align:center">Layer 3 — Enterprise Integration Ecosystem</div>
+        <div style="display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin-bottom:12px">
+          ${['✍️ DocuSign','🏭 ERP','📁 SharePoint','🔗 MuleSoft','🔐 SSO','💰 CPQ'].map(s=>'<span style="background:#EDE9FE;border:1px solid #5B21B6;border-radius:5px;padding:3px 9px;font-size:10.5px;font-weight:600;color:#5B21B6">'+s+'</span>').join('')}
+        </div>
+        <div style="background:#EBF1FD;border:2px dashed #1A56DB;border-radius:9px;padding:10px">
+          <div style="font-size:10px;font-weight:700;color:#1A56DB;text-transform:uppercase;letter-spacing:.09em;margin-bottom:7px;text-align:center">Layer 2 — Conga CLM Modules</div>
+          <div style="display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin-bottom:10px">
+            ${['📄 Composer','🤝 Negotiate','✅ Approvals','✍️ Sign','🧠 Intelligence','⏱️ Obligations'].map(s=>'<span style="background:#EBF1FD;border:1px solid #1A56DB;border-radius:5px;padding:3px 8px;font-size:10.5px;font-weight:600;color:#1A56DB">'+s+'</span>').join('')}
+          </div>
+          <div style="background:var(--ink);border-radius:7px;padding:10px">
+            <div style="font-size:10px;font-weight:700;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:.09em;margin-bottom:7px;text-align:center">Layer 1 — Salesforce Platform Core</div>
+            <div style="display:flex;gap:5px;justify-content:center;flex-wrap:wrap">
+              ${['🏢 Account','💡 Opportunity','📊 Quote','📋 Contract','📦 Order','⚙️ Metadata'].map(s=>'<span style="background:rgba(255,255,255,.1);border-radius:5px;padding:3px 8px;font-size:10.5px;font-weight:600;color:rgba(255,255,255,.82)">'+s+'</span>').join('')}
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="diag-note">The interfaces between layers — API calls, trigger events, data flows — are as architecturally significant as the components themselves.</p>
+    `;
+  }
+
+  container.appendChild(wrap);
+}
+
+/* ────────────────────────────────────────────────────────────
+   RESPONSIVE SIDEBAR
+──────────────────────────────────────────────────────────── */
+window.addEventListener('resize', () => {
+  if (window.innerWidth > 900) {
+    $('sbBackdrop').classList.remove('on');
+    $('sidebar').classList.remove('mobile-open');
+  }
+});
+
+/* ────────────────────────────────────────────────────────────
+   BOOT
+──────────────────────────────────────────────────────────── */
+document.addEventListener('DOMContentLoaded', () => {
+  buildLanding();
+  initReader();
+  updateProgress();
+  updateSbCount();
+});
+</script>
+
+<!-- ═══════════════════════════════════════════════════════════
+     CHATBOT — CLM Expert Assistant
+     Powered by the Anthropic API (claude-sonnet-4-20250514)
+     The system prompt includes the full textbook content so
+     the bot can answer questions about any chapter, concept,
+     or implementation detail with depth and accuracy.
+═══════════════════════════════════════════════════════════ -->
+<style>
+/* ── Chat bubble trigger ── */
+#chat-bubble {
+  position:fixed; bottom:24px; right:24px; z-index:2000;
+  width:54px; height:54px; border-radius:50%;
+  background:var(--ink); color:var(--bg);
+  border:none; cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  box-shadow:0 4px 20px rgba(0,0,0,0.22);
+  transition:transform .2s cubic-bezier(.34,1.56,.64,1), box-shadow .2s;
+  font-family:inherit;
+}
+#chat-bubble:hover { transform:scale(1.1); box-shadow:0 8px 28px rgba(0,0,0,0.28); }
+#chat-bubble svg { width:22px; height:22px; }
+#chat-bubble .bubble-close { display:none; font-size:20px; line-height:1; }
+#chat-bubble.open .bubble-icon { display:none; }
+#chat-bubble.open .bubble-close { display:block; }
+#chat-bubble .badge {
+  position:absolute; top:-3px; right:-3px;
+  width:18px; height:18px; border-radius:50%;
+  background:#1A56DB; color:#fff;
+  font-size:10px; font-weight:700;
+  display:flex; align-items:center; justify-content:center;
+  border:2px solid var(--bg);
+  animation: badgePop .3s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes badgePop { from{transform:scale(0)} to{transform:scale(1)} }
+
+/* ── Chat panel ── */
+#chat-panel {
+  position:fixed; bottom:90px; right:24px; z-index:1999;
+  width:380px; height:560px; max-height:calc(100vh - 110px);
+  background:var(--surf); border:1px solid var(--border);
+  border-radius:16px; box-shadow:0 12px 48px rgba(0,0,0,.18);
+  display:flex; flex-direction:column; overflow:hidden;
+  transform:scale(.92) translateY(12px); transform-origin:bottom right;
+  opacity:0; pointer-events:none;
+  transition:transform .25s cubic-bezier(.34,1.56,.64,1), opacity .2s ease;
+}
+#chat-panel.open {
+  transform:scale(1) translateY(0);
+  opacity:1; pointer-events:auto;
+}
+
+/* Panel header */
+#chat-header {
+  display:flex; align-items:center; gap:10px;
+  padding:14px 16px; border-bottom:1px solid var(--border);
+  background:var(--surf); flex-shrink:0;
+}
+.chat-avatar {
+  width:34px; height:34px; border-radius:50%;
+  background:var(--ink); color:var(--bg);
+  display:flex; align-items:center; justify-content:center;
+  font-size:14px; flex-shrink:0;
+}
+#chat-header-text h4 { font-size:13.5px; font-weight:600; color:var(--ink); }
+#chat-header-text p  { font-size:11px; color:var(--ink3); }
+.chat-status-dot {
+  width:8px; height:8px; border-radius:50%;
+  background:#1D9E75; margin-left:auto; flex-shrink:0;
+  box-shadow:0 0 0 2px rgba(29,158,117,.25);
+}
+
+/* API key gate */
+#api-key-gate {
+  flex:1; display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  padding:24px; gap:12px; text-align:center;
+}
+#api-key-gate h4 { font-size:14px; font-weight:600; color:var(--ink); }
+#api-key-gate p  { font-size:12px; line-height:1.6; color:var(--ink3); }
+#api-key-gate a  { color:#1A56DB; }
+#api-key-input {
+  width:100%; padding:9px 12px;
+  border:1.5px solid var(--border2); border-radius:8px;
+  font-family:monospace; font-size:12px; color:var(--ink);
+  background:var(--s2); outline:none;
+  transition:border-color .15s;
+}
+#api-key-input:focus { border-color:#1A56DB; }
+#api-key-submit {
+  width:100%; padding:9px; border-radius:8px;
+  background:var(--ink); color:var(--bg);
+  font-family:inherit; font-size:13px; font-weight:600;
+  border:none; cursor:pointer;
+  transition:opacity .15s;
+}
+#api-key-submit:hover { opacity:.85; }
+
+/* Messages area */
+#chat-messages {
+  flex:1; overflow-y:auto; padding:14px 14px 6px;
+  display:flex; flex-direction:column; gap:10px;
+}
+#chat-messages::-webkit-scrollbar { width:4px; }
+#chat-messages::-webkit-scrollbar-thumb { background:var(--border2); border-radius:2px; }
+
+.msg { display:flex; gap:8px; animation:msgIn .2s ease; }
+@keyframes msgIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+.msg.user { flex-direction:row-reverse; }
+.msg-avatar {
+  width:28px; height:28px; border-radius:50%; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center;
+  font-size:11px; margin-top:2px;
+}
+.msg.user .msg-avatar  { background:#1A56DB; color:#fff; }
+.msg.bot  .msg-avatar  { background:var(--ink); color:var(--bg); }
+.msg-bubble {
+  max-width:82%; padding:9px 12px; border-radius:12px;
+  font-size:13px; line-height:1.65; word-wrap:break-word;
+}
+.msg.user .msg-bubble {
+  background:#1A56DB; color:#fff;
+  border-bottom-right-radius:3px;
+}
+.msg.bot .msg-bubble {
+  background:var(--s2); color:var(--ink2);
+  border-bottom-left-radius:3px; border:0.5px solid var(--border);
+}
+.msg.bot .msg-bubble strong { color:var(--ink); }
+.msg.bot .msg-bubble code {
+  background:var(--s3); padding:1px 5px; border-radius:4px;
+  font-family:monospace; font-size:11.5px; color:var(--ink);
+}
+
+/* Typing indicator */
+.typing-dots {
+  display:flex; gap:4px; padding:4px 0; align-items:center;
+}
+.typing-dots span {
+  width:7px; height:7px; border-radius:50%;
+  background:var(--ink3); display:block;
+  animation:dot .9s infinite ease-in-out;
+}
+.typing-dots span:nth-child(2) { animation-delay:.15s; }
+.typing-dots span:nth-child(3) { animation-delay:.3s; }
+@keyframes dot {
+  0%,60%,100% { transform:translateY(0); opacity:.4; }
+  30% { transform:translateY(-5px); opacity:1; }
+}
+
+/* Suggested chips */
+#chat-chips {
+  display:flex; flex-wrap:wrap; gap:6px;
+  padding:0 14px 10px; flex-shrink:0;
+}
+.chip {
+  font-size:11px; padding:4px 10px; border-radius:100px;
+  border:1px solid var(--border2); color:var(--ink3);
+  cursor:pointer; background:var(--surf);
+  transition:all .15s; white-space:nowrap;
+  font-family:inherit;
+}
+.chip:hover { border-color:#1A56DB; color:#1A56DB; background:var(--blue-lt,#EBF1FD); }
+
+/* Input row */
+#chat-input-row {
+  display:flex; gap:8px; align-items:flex-end;
+  padding:10px 12px; border-top:1px solid var(--border); flex-shrink:0;
+}
+#chat-input {
+  flex:1; padding:9px 12px; border-radius:10px;
+  border:1.5px solid var(--border2); background:var(--s2);
+  font-family:inherit; font-size:13px; color:var(--ink);
+  resize:none; outline:none; max-height:100px; overflow-y:auto;
+  line-height:1.5; transition:border-color .15s;
+}
+#chat-input:focus { border-color:#1A56DB; background:var(--surf); }
+#chat-send {
+  width:36px; height:36px; border-radius:10px;
+  background:var(--ink); color:var(--bg); border:none; cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  flex-shrink:0; transition:opacity .15s, transform .15s;
+}
+#chat-send:hover { opacity:.85; transform:scale(1.05); }
+#chat-send:disabled { opacity:.35; transform:none; cursor:default; }
+#chat-send svg { width:16px; height:16px; }
+
+/* Error message */
+.msg-error .msg-bubble {
+  background:#FFE4E6; color:#9F1239;
+  border-color:rgba(159,18,57,.2);
+}
+
+@media(max-width:480px){
+  #chat-panel { width:calc(100vw - 24px); right:12px; bottom:80px; }
+  #chat-bubble { right:12px; bottom:12px; }
+}
+</style>
+
+<!-- Chat bubble trigger button -->
+<button id="chat-bubble" aria-label="Open CLM AI Assistant" onclick="chatToggle()">
+  <svg class="bubble-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+  </svg>
+  <span class="bubble-close">×</span>
+  <span class="badge" id="chatBadge">1</span>
+</button>
+
+<!-- Chat panel -->
+<div id="chat-panel" role="dialog" aria-label="CLM AI Assistant">
+  <div id="chat-header">
+    <div class="chat-avatar">🤖</div>
+    <div id="chat-header-text">
+      <h4>CLM Expert</h4>
+      <p>Ask me anything about Conga CLM</p>
+    </div>
+    <div class="chat-status-dot"></div>
+  </div>
+
+  <!-- API key + proxy gate (shown until both are saved) -->
+  <div id="api-key-gate">
+    <div style="font-size:28px">🔑</div>
+    <h4>Connect the AI Assistant</h4>
+    <p>You need two things: your <strong>Anthropic API key</strong>, and a <strong>free Cloudflare Worker</strong> proxy URL. Both are stored only in your browser.</p>
+
+    <div style="width:100%;text-align:left;font-size:12px;font-weight:600;color:var(--ink2);margin-bottom:4px">
+      Anthropic API key
+    </div>
+    <input type="password" id="api-key-input" placeholder="sk-ant-api03-..." autocomplete="off" spellcheck="false">
+
+    <div style="width:100%;text-align:left;font-size:12px;font-weight:600;color:var(--ink2);margin:8px 0 4px">
+      Cloudflare Worker proxy URL
+    </div>
+    <input type="url" id="proxy-url-input" placeholder="https://clm-proxy.yourname.workers.dev" autocomplete="off" spellcheck="false"
+      style="width:100%;padding:9px 12px;border:1.5px solid var(--border2);border-radius:8px;font-family:inherit;font-size:12px;color:var(--ink);background:var(--s2);outline:none;transition:border-color .15s">
+
+    <button id="api-key-submit" onclick="saveApiKey()" style="margin-top:10px">Connect</button>
+
+    <details style="width:100%;text-align:left;margin-top:10px">
+      <summary style="font-size:12px;font-weight:600;color:var(--ink2);cursor:pointer;user-select:none">
+        📋 How to create the free Cloudflare Worker proxy (3 min)
+      </summary>
+      <div style="font-size:11.5px;line-height:1.75;color:var(--ink2);margin-top:10px;background:var(--s2);border-radius:8px;padding:12px;border:1px solid var(--border)">
+        <strong>Why?</strong> Browsers block direct calls to api.anthropic.com (CORS). A Worker runs server-side and forwards the request.<br><br>
+        <strong>Step 1:</strong> Go to <a href="https://workers.cloudflare.com" target="_blank" rel="noopener">workers.cloudflare.com</a> → sign up free → click <strong>Create a Worker</strong>.<br><br>
+        <strong>Step 2:</strong> Replace ALL the default code with this:<br>
+        <pre style="background:var(--s3);padding:10px;border-radius:6px;overflow-x:auto;font-size:10.5px;margin-top:6px;white-space:pre-wrap;word-break:break-all">export default {
+  async fetch(request) {
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { headers: corsHeaders() });
+    }
+    const apiKey = request.headers.get('X-Api-Key');
+    const body = await request.text();
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+      },
+      body,
+    });
+    const data = await resp.text();
+    return new Response(data, {
+      status: resp.status,
+      headers: { 'Content-Type': 'application/json', ...corsHeaders() },
+    });
+  }
+};
+function corsHeaders() {
+  return {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, X-Api-Key',
+  };
+}</pre>
+        <strong>Step 3:</strong> Click <strong>Deploy</strong>. Copy the worker URL (e.g. <code>https://clm-proxy.abc123.workers.dev</code>) and paste it above.
+      </div>
+    </details>
+
+    <p style="font-size:11px;color:var(--ink4);margin-top:8px">
+      <button onclick="clearApiKey()" style="font:inherit;font-size:11px;color:var(--ink4);text-decoration:underline;border:none;background:none;cursor:pointer;padding:0">Clear saved settings</button>
+    </p>
+  </div>
+
+  <!-- Chat UI (hidden until API key is set) -->
+  <div id="chat-ui" style="display:none;flex:1;flex-direction:column;overflow:hidden">
+    <div id="chat-messages"></div>
+    <div id="chat-chips"></div>
+    <div id="chat-input-row">
+      <textarea id="chat-input" rows="1" placeholder="Ask about CLM, Salesforce, integrations…" onkeydown="chatKeydown(event)" oninput="autoResize(this)"></textarea>
+      <button id="chat-send" onclick="chatSend()" aria-label="Send">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   CHATBOT — CLM Expert Assistant
+   Uses the Anthropic Messages API with a rich system prompt
+   built from the full textbook content so the bot has deep
+   knowledge of every chapter, concept, and case study.
+═══════════════════════════════════════════════════════════════ */
+
+/* ── State ── */
+const chatState = {
+  open: false,
+  loading: false,
+  history: [],   // [{role:'user'|'assistant', content:'...'}]
+  apiKey: null,
+  proxyUrl: null,
+};
+
+/* ── System prompt built from the textbook knowledge ── */
+const SYSTEM_PROMPT = `You are an expert AI assistant embedded in an interactive textbook titled "Mastering Conga CLM on Salesforce". You have deep expertise in Contract Lifecycle Management (CLM), the Conga CLM suite, and Salesforce platform.
+
+Your knowledge covers all 15 textbook chapters:
+1. The Business Case for CLM - Organizations lose 5-9% of annual revenue due to poor contract management. CLM eliminates missed renewals, unchecked obligations, and compliance failures.
+2. The Contract Lifecycle - Seven phases: Request → Creation → Negotiation → Approval → Execution → Obligation Management → Renewal/Amendment/Termination.
+3. Salesforce as the Foundation - Account, Opportunity, Quote, Order, Custom Metadata objects. The Account is the anchor of the contractual relationship. Opportunity drives contract creation. Quote provides line-item pricing.
+4. Conga CLM Components - Conga Composer (document generation), Clause Library (pre-approved language), Conga Negotiate (redlining), Conga Approvals (approval orchestration), Conga Sign (e-signature), Contract Intelligence (AI extraction), Obligation Manager (post-execution tracking), Template Manager.
+5. Roles & Responsibilities - Sales Rep (initiates), Sales Manager (commercial approval), Legal Counsel (risk management), Contract Manager (operational owner), Finance Approver (financial risk), Executive Sponsor (final approval), Counterparty (external signer), CLM Administrator (technical steward).
+6. Documents & Data - Structured data vs unstructured content. Contract templates, redline documents, executed documents, data room, contract metadata, audit trail design.
+7. Workflow & Automation - Salesforce Flow (primary automation), approval workflows, escalation rules, notification rules, Contract Status Engine, batch jobs, auto-renewal rules.
+8. Integration Patterns - CPQ (pricing governance), DocuSign (e-signature via REST API with audit certificate), ERP/SAP/Oracle (Sales Orders and Purchase Orders via MuleSoft), SharePoint (document archiving), SSO/Azure AD (identity governance).
+9. Architecture Overview - Three layers: Salesforce Core (data model), Conga CLM Modules (native apps), Enterprise Integration Ecosystem. Dev/UAT/Production environment strategy.
+10. Implementation Lifecycle - Discovery → Design → Configuration → UAT (scenario-based) → Training → Go-Live & Hypercare. Common failure: scope overreach. Template development is the most labor-intensive phase.
+11. Governance, Compliance & Audit Readiness - HIPAA (BAAs, audit controls), SOX (internal controls documentation), GDPR (DPAs), data retention policies (6-10 years commercial), legal holds, Contract Governance Committee.
+12. AI & Analytics - Contract Intelligence (NLP extraction), portfolio analytics, predictive renewal management, Revenue Operations ecosystem integration, ISDA CDM, smart contracts.
+13. Common Challenges - Data quality in Salesforce CRM, template proliferation, legal team adoption resistance, integration maintenance overhead, measuring preventive value.
+14. Healthcare CLM - Payer contract rate management, HIPAA BAA tracking, Stark Law compliance for physician agreements, Anti-Kickback Statute, fair market value analysis documentation.
+15. Center of Excellence & Maturity - CLM CoE (Technology + Process + Governance domains), 5-level maturity model (Ad Hoc → Basic → Managed → Optimized → Intelligent), template governance, training certification.
+
+KEY CONCEPTS you know deeply:
+- Conga Composer uses merge fields in Word templates, queries Salesforce objects (Account, Opportunity, Quote), applies conditional logic, generates PDF/DOCX
+- Clause Library stores pre-approved language as discrete records with alternative variants; deviation tracking compares counterparty redlines to approved positions
+- Approval workflows: parallel vs sequential steps, escalation rules (48-hour thresholds typical), delegation rules, mobile-friendly for executives
+- DocuSign integration: REST API, signing order (internal first), callback URL to return executed document, audit certificate storage
+- MuleSoft mediates Salesforce-to-ERP flows with error handling, retry queues, async processing
+- Contract Intelligence: NLP extracts dates, payment terms, liability caps, renewal provisions, stores as structured Salesforce metadata
+- Obligation Manager: creates structured records per commitment, SLA Monitor triggers alerts at 90/60/30 day intervals
+- Auto-Renewal Rule: nightly batch job checks contracts within renewal notice window
+- Stark Law: prohibits physician referrals to entities with financial relationship; requires fair market value analysis documentation
+- Anti-Kickback Statute: prohibits remuneration to induce healthcare referrals
+- HIPAA BAAs: required for any vendor handling PHI; must be tracked, executed, and renewed with underlying service contracts
+- CLM Maturity Level 3 (Managed): where most first Conga CLM implementations land
+- Template version control: templates must be version-controlled; retired templates archived (never deleted) for historical reference
+- Metadata design principle: minimum necessary fields, consistently populated; comprehensive but inconsistent is worse than small but complete
+
+ANSWER STYLE:
+- Be specific, practical, and knowledgeable — not vague or generic
+- Reference specific chapter numbers and concepts when relevant
+- For implementation questions, provide concrete actionable guidance
+- For healthcare questions, reference Stark Law, Anti-Kickback, HIPAA specifics
+- Keep responses concise but complete — 2-4 short paragraphs max unless asked for more
+- Use bold for key terms when helpful
+- If asked to explain a diagram, refer to the interactive diagrams in the reader (lifecycle, approval chain, data model, components, integrations, architecture)
+- If asked about quizzes, you can give hints but encourage them to try first
+- You are NOT a general-purpose assistant — stay focused on CLM, Salesforce, and the textbook content
+- If something is clearly outside CLM/Salesforce scope, politely redirect back to the textbook topics`;
+
+/* ── Suggested questions ── */
+const SUGGESTED = [
+  "What is the contract lifecycle?",
+  "How does Conga Composer work?",
+  "What is the Clause Library?",
+  "Explain the approval workflow",
+  "What are BAAs in healthcare CLM?",
+  "How does DocuSign integrate?",
+  "What is the CLM maturity model?",
+  "How does MuleSoft connect to ERP?",
+  "What is the Stark Law?",
+  "How does Contract Intelligence work?",
+];
+
+/* ── API key + proxy management ── */
+function saveApiKey() {
+  const key = document.getElementById('api-key-input').value.trim();
+  const proxy = document.getElementById('proxy-url-input').value.trim();
+
+  if (!key.startsWith('sk-ant-') && !key.startsWith('sk-')) {
+    alert('Please enter a valid Anthropic API key (starts with sk-ant-)');
+    return;
+  }
+  if (!proxy.startsWith('https://')) {
+    alert('Please enter your Cloudflare Worker URL (starts with https://)');
+    return;
+  }
+
+  chatState.apiKey = key;
+  chatState.proxyUrl = proxy;
+  localStorage.setItem('clm_chat_key', key);
+  localStorage.setItem('clm_chat_proxy', proxy);
+  showChatUI();
+}
+
+function clearApiKey() {
+  localStorage.removeItem('clm_chat_key');
+  localStorage.removeItem('clm_chat_proxy');
+  chatState.apiKey = null;
+  chatState.proxyUrl = null;
+  chatState.history = [];
+  document.getElementById('api-key-gate').style.display = 'flex';
+  document.getElementById('chat-ui').style.display = 'none';
+  document.getElementById('api-key-input').value = '';
+  document.getElementById('proxy-url-input').value = '';
+}
+
+function loadApiKey() {
+  const savedKey   = localStorage.getItem('clm_chat_key');
+  const savedProxy = localStorage.getItem('clm_chat_proxy');
+  if (savedKey && savedProxy) {
+    chatState.apiKey  = savedKey;
+    chatState.proxyUrl = savedProxy;
+    return true;
+  }
+  return false;
+}
+
+function showChatUI() {
+  document.getElementById('api-key-gate').style.display = 'none';
+  const ui = document.getElementById('chat-ui');
+  ui.style.display = 'flex';
+  ui.style.flexDirection = 'column';
+  ui.style.overflow = 'hidden';
+  ui.style.flex = '1';
+
+  // Show welcome message if first time
+  const msgs = document.getElementById('chat-messages');
+  if (msgs.children.length === 0) {
+    appendMessage('bot', "👋 Hi! I'm your CLM Expert assistant. I have deep knowledge of all 15 chapters in this textbook — from contract lifecycle basics to healthcare CLM compliance, Conga components, Salesforce integrations, and implementation best practices.\n\nWhat would you like to explore?");
+    buildChips();
+  }
+  document.getElementById('chat-input').focus();
+}
+
+/* ── UI helpers ── */
+function chatToggle() {
+  chatState.open = !chatState.open;
+  const panel = document.getElementById('chat-panel');
+  const bubble = document.getElementById('chat-bubble');
+  const badge = document.getElementById('chatBadge');
+
+  panel.classList.toggle('open', chatState.open);
+  bubble.classList.toggle('open', chatState.open);
+  if (badge) badge.remove();
+
+  if (chatState.open) {
+    if (loadApiKey()) showChatUI();
+    else document.getElementById('api-key-input').focus();
+  }
+}
+
+function appendMessage(role, text) {
+  const msgs = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+
+  const avatar = document.createElement('div');
+  avatar.className = 'msg-avatar';
+  avatar.textContent = role === 'user' ? '👤' : '🤖';
+
+  const bubble = document.createElement('div');
+  bubble.className = 'msg-bubble';
+  // Render basic markdown: **bold**, `code`
+  bubble.innerHTML = text
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+    .replace(/`(.+?)`/g,'<code>$1</code>')
+    .replace(/\n\n/g,'</p><p>').replace(/\n/g,'<br>');
+  if (!bubble.innerHTML.startsWith('<p>')) bubble.innerHTML = '<p>' + bubble.innerHTML + '</p>';
+
+  div.appendChild(avatar);
+  div.appendChild(bubble);
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  return div;
+}
+
+function showTyping() {
+  const msgs = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = 'msg bot'; div.id = 'typing-msg';
+  div.innerHTML = `<div class="msg-avatar">🤖</div><div class="msg-bubble"><div class="typing-dots"><span></span><span></span><span></span></div></div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function hideTyping() {
+  const t = document.getElementById('typing-msg');
+  if (t) t.remove();
+}
+
+function buildChips() {
+  const chips = document.getElementById('chat-chips');
+  chips.innerHTML = '';
+  // Pick 4 random suggestions
+  const pick = [...SUGGESTED].sort(()=>Math.random()-.5).slice(0,4);
+  pick.forEach(q => {
+    const btn = document.createElement('button');
+    btn.className = 'chip';
+    btn.textContent = q;
+    btn.onclick = () => { sendMessage(q); chips.innerHTML = ''; };
+    chips.appendChild(btn);
+  });
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 100) + 'px';
+}
+
+function chatKeydown(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    chatSend();
+  }
+}
+
+function chatSend() {
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if (!text || chatState.loading) return;
+  input.value = ''; input.style.height = 'auto';
+  document.getElementById('chat-chips').innerHTML = '';
+  sendMessage(text);
+}
+
+/* ── CORS / origin detection ──────────────────────────────────
+   The Anthropic API cannot be called directly from any browser
+   (including HTTPS pages) because api.anthropic.com does not
+   send CORS headers that allow cross-origin browser requests.
+   
+   Solution: A tiny Cloudflare Worker proxy forwards requests
+   server-side, adding CORS headers. Free tier handles millions
+   of requests/month. The worker script is in the README.
+   
+   The user enters:  1) Their Anthropic API key
+                     2) Their Worker URL  (e.g. https://clm-proxy.yourname.workers.dev)
+   Both stored in localStorage, never transmitted anywhere
+   except the worker they control.
+─────────────────────────────────────────────────────────── */
+
+/* ── Core API call — routes through user's Cloudflare Worker ── */
+async function sendMessage(userText) {
+  if (!chatState.apiKey) { chatToggle(); return; }
+  if (!chatState.proxyUrl) { chatToggle(); return; }
+
+  chatState.loading = true;
+  document.getElementById('chat-send').disabled = true;
+
+  appendMessage('user', userText);
+  chatState.history.push({ role: 'user', content: userText });
+
+  showTyping();
+
+  try {
+    /* POST to the user's Cloudflare Worker proxy.
+       The worker forwards to api.anthropic.com with the key,
+       and returns the response with CORS headers set. */
+    const response = await fetch(chatState.proxyUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Api-Key': chatState.apiKey,   /* Worker reads this and forwards as x-api-key */
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1024,
+        system: SYSTEM_PROMPT,
+        messages: chatState.history,
+      }),
+    });
+
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      const errMsg = err.error?.message || `HTTP ${response.status}`;
+      if (response.status === 401) throw new Error('Invalid API key. Double-check your Anthropic key.');
+      if (response.status === 429) throw new Error('Rate limit reached. Wait a moment and try again.');
+      if (response.status === 403) throw new Error('API key does not have permission.');
+      throw new Error(errMsg);
+    }
+
+    const data = await response.json();
+    const replyText = data.content?.[0]?.text || 'Sorry, I could not generate a response.';
+
+    hideTyping();
+    appendMessage('bot', replyText);
+    chatState.history.push({ role: 'assistant', content: replyText });
+
+    /* Keep history to last 20 messages */
+    if (chatState.history.length > 20) chatState.history = chatState.history.slice(-20);
+    setTimeout(buildChips, 400);
+
+  } catch (err) {
+    hideTyping();
+    let userMsg = err.message;
+    if (err.name === 'TypeError' || err.message.includes('fetch')) {
+      userMsg = 'Could not reach your proxy. Check the Worker URL is correct and the worker is deployed.';
+    }
+    const errDiv = appendMessage('bot', `⚠️ ${userMsg}`);
+    errDiv.classList.add('msg-error');
+    console.error('Chat API error:', err);
+  }
+
+  chatState.loading = false;
+  document.getElementById('chat-send').disabled = false;
+  document.getElementById('chat-input').focus();
+}
+
+/* ── Init: check for saved key on page load ── */
+window.addEventListener('DOMContentLoaded', () => {
+  if (loadApiKey()) {
+    // Key exists — pre-load UI silently, show welcome on first open
+  }
+}, { once: true });
+
+/* Expose globals used by inline event handlers */
+window.chatToggle  = chatToggle;
+window.chatSend    = chatSend;
+window.chatKeydown = chatKeydown;
+window.autoResize  = autoResize;
+window.saveApiKey  = saveApiKey;
+window.clearApiKey = clearApiKey;
+</script>
+</body>
+</html>

@@ -1,0 +1,469 @@
+# ============================================================
+# CONGA CLM IMPLEMENTATION IN SALESFORCE
+# DOMAIN KNOWLEDGE GRAPH — TRIPLES & NEO4J CYPHER
+# 70 Entities | 140 Relationships | 7 Domains
+# ============================================================
+
+# ============================================================
+# SECTION 1: RDF-STYLE TRIPLES (Subject - Predicate - Object)
+# ============================================================
+
+# --- Domain: Contract Lifecycle ---
+Contract_Request - initiates - Contract
+Contract - enters - Contract_Negotiation
+Contract_Negotiation - triggers - Contract_Approval
+Contract_Approval - gates - Contract_Execution
+Contract_Execution - produces - Executed_Document
+Contract - can_be_modified_via - Contract_Amendment
+Contract - subject_to - Contract_Renewal
+Contract - subject_to - Contract_Termination
+Contract - contains - Contract_Obligation
+Contract - carries - Contract_Risk
+Contract_Amendment - modifies - Contract
+Contract_Amendment - requires - Contract_Approval
+Contract_Renewal - extends - Contract
+Contract_Termination - terminates - Contract
+
+# --- Domain: Salesforce Objects ---
+Sales_Rep - owns - Opportunity
+Opportunity - has - Quote
+Account - has - Opportunity
+Account - has - Contact
+Account - party_to - Contract
+Quote - linked_to - Contract
+Product - included_in - Quote
+Price_Book - applied_to - Quote
+Contract_Execution - creates - Order
+Contract - can_generate - Case
+Contract - generates - Task
+Custom_Metadata - configures - Conga_CLM
+
+# --- Domain: Conga CLM Components ---
+Conga_CLM - manages - Contract
+Conga_CLM - includes - Conga_Composer
+Conga_CLM - includes - Conga_Workflow
+Conga_CLM - includes - Conga_Approvals
+Conga_CLM - includes - Clause_Library
+Conga_CLM - includes - Template_Manager
+Conga_CLM - includes - Conga_Negotiate
+Conga_CLM - includes - Conga_Sign
+Conga_CLM - includes - Contract_Intelligence
+Conga_CLM - includes - Obligation_Manager
+Conga_Composer - uses - Contract_Template
+Conga_Composer - generates - Contract_Document
+Conga_Composer - pulls_data_from - Account
+Conga_Composer - pulls_data_from - Opportunity
+Conga_Composer - pulls_data_from - Quote
+Clause_Library - stores - Clause
+Clause - inserted_into - Contract_Template
+Clause - appears_in - Contract_Document
+Conga_Negotiate - produces - Redline_Document
+Conga_Negotiate - integrates_with - Microsoft_Word
+Conga_Negotiate - supports - Contract_Negotiation
+Conga_Approvals - drives - Approval_Workflow
+Conga_Approvals - routes_to - Legal_Counsel
+Conga_Approvals - routes_to - Sales_Manager
+Conga_Approvals - routes_to - Finance_Approver
+Conga_Approvals - routes_to - Executive_Sponsor
+Conga_Sign - enables - Contract_Execution
+Conga_Sign - sends_to - Counterparty
+Contract_Intelligence - extracts - Contract_Metadata
+Contract_Intelligence - generates - Contract_Summary
+Contract_Intelligence - flags - Contract_Risk
+Obligation_Manager - tracks - Contract_Obligation
+Obligation_Manager - uses - SLA_Monitor
+Template_Manager - stores - Contract_Template
+Contract_Template - consumed_by - Conga_Composer
+
+# --- Domain: Integrations ---
+DocuSign - facilitates - Contract_Execution
+DocuSign - returns - Executed_Document
+DocuSign - sends_to - Counterparty
+ERP_System - receives - Order
+ERP_System - syncs_data_with - Contract
+ERP_System - consumes - Contract_Metadata
+CPQ - generates - Quote
+CPQ - triggers - Contract_Request
+CPQ - configures - Product
+CPQ - applies - Price_Book
+SharePoint - acts_as - Data_Room
+SharePoint - stores - Contract_Document
+Microsoft_Word - integrates_with - Conga_Negotiate
+MuleSoft - connects_to - ERP_System
+MuleSoft - connects_to - Conga_CLM
+Slack - delivers - Notification_Rule
+Email_Service - delivers - Notification_Rule
+SSO_Identity_Provider - authenticates - Conga_CLM
+SSO_Identity_Provider - scopes_access_to - Account
+Salesforce_Flow - automates - Approval_Workflow
+Salesforce_Flow - replaces - Trigger
+Salesforce_Flow - drives - Contract_Status_Engine
+Process_Builder - migrated_to - Salesforce_Flow
+Redline_Document - sent_via - DocuSign
+
+# --- Domain: Roles & Stakeholders ---
+Sales_Rep - creates - Contract_Request
+Sales_Rep - submits - Contract_Request
+Sales_Rep - owns - Opportunity
+Sales_Manager - participates_in - Contract_Approval
+Legal_Counsel - approves - Clause
+Legal_Counsel - reviews - Redline_Document
+Legal_Counsel - leads - Contract_Negotiation
+Contract_Manager - owns - Contract
+Contract_Manager - manages - Contract_Renewal
+Contract_Manager - manages - Contract_Termination
+Contract_Manager - monitors - Obligation_Manager
+Contract_Manager - reviews - Audit_Trail
+Finance_Approver - participates_in - Contract_Approval
+Finance_Approver - assesses - Contract_Risk
+Executive_Sponsor - final_approves - Contract_Approval
+Counterparty - participates_in - Contract_Negotiation
+Counterparty - signs - Contract_Execution
+System_Administrator - administers - Conga_CLM
+System_Administrator - manages - Permission_Set
+CLM_Admin - manages - Template_Manager
+CLM_Admin - manages - Clause_Library
+CLM_Admin - configures - Conga_Workflow
+Procurement_Officer - creates - Contract_Request
+Procurement_Officer - manages - Contract
+Permission_Set - assigned_to - Sales_Rep
+Permission_Set - assigned_to - Legal_Counsel
+Permission_Set - assigned_to - Contract_Manager
+
+# --- Domain: Documents & Data ---
+Contract_Document - tracked_in - Audit_Trail
+Contract_Template - references - Clause
+Redline_Document - used_in - Contract_Negotiation
+Executed_Document - stored_in - Data_Room
+Supporting_Attachment - attached_to - Contract_Document
+Contract_Metadata - synced_to - Account
+Contract_Metadata - describes - Contract
+Audit_Trail - logs - Contract_Approval
+Audit_Trail - logs - Contract_Execution
+Contract_Summary - presented_to - Contract_Manager
+Data_Room - contains - Contract_Document
+
+# --- Domain: Workflow & Automation ---
+Approval_Workflow - implements - Contract_Approval
+Approval_Workflow - triggers - Escalation_Rule
+Notification_Rule - alerts - Sales_Rep
+Notification_Rule - alerts - Contract_Manager
+Notification_Rule - alerts - Legal_Counsel
+Escalation_Rule - escalates_to - Executive_Sponsor
+Trigger - updates - Contract_Status_Engine
+Trigger - starts - Approval_Workflow
+SLA_Monitor - triggers - Contract_Renewal
+SLA_Monitor - notifies - Contract_Manager
+Auto_Renewal_Rule - initiates - Contract_Renewal
+Auto_Renewal_Rule - uses - SLA_Monitor
+Contract_Status_Engine - governs - Contract
+Contract_Status_Engine - writes_to - Audit_Trail
+Conga_Workflow - uses - Trigger
+Conga_Workflow - sends - Notification_Rule
+Batch_Job - updates - Contract_Metadata
+Batch_Job - executes - Auto_Renewal_Rule
+Batch_Job - checks - SLA_Monitor
+Contract_Obligation - monitored_by - Obligation_Manager
+Contract_Risk - analyzed_by - Contract_Intelligence
+Contract_Template - consumed_by - Conga_Composer
+
+
+# ============================================================
+# SECTION 2: NEO4J CYPHER QUERIES
+# ============================================================
+
+// ─── STEP 1: Create Constraints ───────────────────────────────────────────
+
+CREATE CONSTRAINT IF NOT EXISTS FOR (n:Entity) REQUIRE n.id IS UNIQUE;
+
+// ─── STEP 2: Create Nodes by Domain ───────────────────────────────────────
+
+// CONTRACT LIFECYCLE
+CREATE (:Entity:ContractLifecycle {id: 'N01', name: 'Contract', description: 'Core contract entity managed in Conga CLM'});
+CREATE (:Entity:ContractLifecycle {id: 'N02', name: 'ContractRequest', description: 'Initial request to create a contract'});
+CREATE (:Entity:ContractLifecycle {id: 'N03', name: 'ContractNegotiation', description: 'Phase where parties negotiate contract terms'});
+CREATE (:Entity:ContractLifecycle {id: 'N04', name: 'ContractApproval', description: 'Approval process for contract finalization'});
+CREATE (:Entity:ContractLifecycle {id: 'N05', name: 'ContractExecution', description: 'Signing and activation of the contract'});
+CREATE (:Entity:ContractLifecycle {id: 'N06', name: 'ContractAmendment', description: 'Modification to an existing contract'});
+CREATE (:Entity:ContractLifecycle {id: 'N07', name: 'ContractRenewal', description: 'Renewal of an expiring contract'});
+CREATE (:Entity:ContractLifecycle {id: 'N08', name: 'ContractTermination', description: 'Early or natural end of a contract'});
+CREATE (:Entity:ContractLifecycle {id: 'N09', name: 'ContractObligation', description: 'Commitments and duties defined in a contract'});
+CREATE (:Entity:ContractLifecycle {id: 'N10', name: 'ContractRisk', description: 'Risk factors identified in contract terms'});
+
+// SALESFORCE OBJECTS
+CREATE (:Entity:SalesforceObject {id: 'N11', name: 'Account', description: 'Salesforce Account object'});
+CREATE (:Entity:SalesforceObject {id: 'N12', name: 'Opportunity', description: 'Salesforce Opportunity representing a sales deal'});
+CREATE (:Entity:SalesforceObject {id: 'N13', name: 'Quote', description: 'Salesforce Quote object linked to Opportunity'});
+CREATE (:Entity:SalesforceObject {id: 'N14', name: 'Contact', description: 'Salesforce Contact associated with an Account'});
+CREATE (:Entity:SalesforceObject {id: 'N15', name: 'Case', description: 'Salesforce Case for contract-related issues'});
+CREATE (:Entity:SalesforceObject {id: 'N16', name: 'Product', description: 'Salesforce Product for contract line items'});
+CREATE (:Entity:SalesforceObject {id: 'N17', name: 'PriceBook', description: 'Salesforce Price Book for contract pricing'});
+CREATE (:Entity:SalesforceObject {id: 'N18', name: 'Order', description: 'Salesforce Order from executed contract'});
+CREATE (:Entity:SalesforceObject {id: 'N19', name: 'Task', description: 'Salesforce Task for contract team'});
+CREATE (:Entity:SalesforceObject {id: 'N20', name: 'CustomMetadata', description: 'Salesforce Custom Metadata for CLM config'});
+
+// CONGA CLM COMPONENTS
+CREATE (:Entity:CongaComponent {id: 'N21', name: 'CongaCLM', description: 'Core Conga CLM platform'});
+CREATE (:Entity:CongaComponent {id: 'N22', name: 'CongaComposer', description: 'Document generation engine'});
+CREATE (:Entity:CongaComponent {id: 'N23', name: 'CongaWorkflow', description: 'Process automation for contract workflows'});
+CREATE (:Entity:CongaComponent {id: 'N24', name: 'CongaApprovals', description: 'Approval management engine'});
+CREATE (:Entity:CongaComponent {id: 'N25', name: 'ClauseLibrary', description: 'Repository of pre-approved contract clauses'});
+CREATE (:Entity:CongaComponent {id: 'N26', name: 'TemplateManager', description: 'Manages contract document templates'});
+CREATE (:Entity:CongaComponent {id: 'N27', name: 'CongaNegotiate', description: 'Redlining and negotiation collaboration tool'});
+CREATE (:Entity:CongaComponent {id: 'N28', name: 'CongaSign', description: 'Native e-signature capability in Conga'});
+CREATE (:Entity:CongaComponent {id: 'N29', name: 'ContractIntelligence', description: 'AI-powered contract analytics'});
+CREATE (:Entity:CongaComponent {id: 'N30', name: 'ObligationManager', description: 'Tracks post-execution obligations'});
+
+// INTEGRATIONS
+CREATE (:Entity:Integration {id: 'N31', name: 'DocuSign', description: 'E-signature platform'});
+CREATE (:Entity:Integration {id: 'N32', name: 'ERPSystem', description: 'Enterprise Resource Planning system'});
+CREATE (:Entity:Integration {id: 'N33', name: 'CPQ', description: 'Configure Price Quote integration'});
+CREATE (:Entity:Integration {id: 'N34', name: 'SharePoint', description: 'Microsoft SharePoint document repository'});
+CREATE (:Entity:Integration {id: 'N35', name: 'MicrosoftWord', description: 'Word processing integration'});
+CREATE (:Entity:Integration {id: 'N36', name: 'SalesforceFlow', description: 'Salesforce native Flow builder'});
+CREATE (:Entity:Integration {id: 'N37', name: 'MuleSoft', description: 'MuleSoft API integration platform'});
+CREATE (:Entity:Integration {id: 'N38', name: 'Slack', description: 'Collaboration notification integration'});
+CREATE (:Entity:Integration {id: 'N39', name: 'EmailService', description: 'Email delivery for notifications'});
+CREATE (:Entity:Integration {id: 'N40', name: 'SSOIdentityProvider', description: 'Single Sign-On for authentication'});
+
+// ROLES & STAKEHOLDERS
+CREATE (:Entity:RoleStakeholder {id: 'N41', name: 'SalesRep', description: 'Initiates contract requests from opportunities'});
+CREATE (:Entity:RoleStakeholder {id: 'N42', name: 'SalesManager', description: 'Approves within sales thresholds'});
+CREATE (:Entity:RoleStakeholder {id: 'N43', name: 'LegalCounsel', description: 'Reviews and approves legal language'});
+CREATE (:Entity:RoleStakeholder {id: 'N44', name: 'ContractManager', description: 'Owns end-to-end CLM'});
+CREATE (:Entity:RoleStakeholder {id: 'N45', name: 'FinanceApprover', description: 'Reviews financial terms and risk'});
+CREATE (:Entity:RoleStakeholder {id: 'N46', name: 'ExecutiveSponsor', description: 'Final approver for high-value contracts'});
+CREATE (:Entity:RoleStakeholder {id: 'N47', name: 'Counterparty', description: 'External party signing the contract'});
+CREATE (:Entity:RoleStakeholder {id: 'N48', name: 'SystemAdministrator', description: 'Manages CLM and Salesforce configuration'});
+CREATE (:Entity:RoleStakeholder {id: 'N49', name: 'CLMAdmin', description: 'Specialized admin for CLM templates'});
+CREATE (:Entity:RoleStakeholder {id: 'N50', name: 'ProcurementOfficer', description: 'Manages vendor contracts'});
+
+// DOCUMENTS & DATA
+CREATE (:Entity:DocumentData {id: 'N51', name: 'ContractDocument', description: 'Primary contract document'});
+CREATE (:Entity:DocumentData {id: 'N52', name: 'ContractTemplate', description: 'Standardized template for generation'});
+CREATE (:Entity:DocumentData {id: 'N53', name: 'RedlineDocument', description: 'Annotated document with tracked changes'});
+CREATE (:Entity:DocumentData {id: 'N54', name: 'ExecutedDocument', description: 'Fully signed contract document'});
+CREATE (:Entity:DocumentData {id: 'N55', name: 'SupportingAttachment', description: 'Supplementary files attached to contract'});
+CREATE (:Entity:DocumentData {id: 'N56', name: 'Clause', description: 'Individual contract clause'});
+CREATE (:Entity:DocumentData {id: 'N57', name: 'ContractMetadata', description: 'Structured data from contract fields'});
+CREATE (:Entity:DocumentData {id: 'N58', name: 'AuditTrail', description: 'Log of all contract actions'});
+CREATE (:Entity:DocumentData {id: 'N59', name: 'ContractSummary', description: 'AI-generated summary of contract'});
+CREATE (:Entity:DocumentData {id: 'N60', name: 'DataRoom', description: 'Secure repository for contract documents'});
+
+// WORKFLOW & AUTOMATION
+CREATE (:Entity:WorkflowAutomation {id: 'N61', name: 'ApprovalWorkflow', description: 'Automated approval routing'});
+CREATE (:Entity:WorkflowAutomation {id: 'N62', name: 'NotificationRule', description: 'Rules triggering alerts'});
+CREATE (:Entity:WorkflowAutomation {id: 'N63', name: 'EscalationRule', description: 'Escalation for overdue approvals'});
+CREATE (:Entity:WorkflowAutomation {id: 'N64', name: 'ProcessBuilder', description: 'Salesforce Process Builder (legacy)'});
+CREATE (:Entity:WorkflowAutomation {id: 'N65', name: 'Trigger', description: 'Apex or Flow trigger on contract events'});
+CREATE (:Entity:WorkflowAutomation {id: 'N66', name: 'SLAMonitor', description: 'Monitors contract deadlines'});
+CREATE (:Entity:WorkflowAutomation {id: 'N67', name: 'AutoRenewalRule', description: 'Automated contract renewal logic'});
+CREATE (:Entity:WorkflowAutomation {id: 'N68', name: 'ContractStatusEngine', description: 'Manages lifecycle status transitions'});
+CREATE (:Entity:WorkflowAutomation {id: 'N69', name: 'PermissionSet', description: 'Controls CLM access'});
+CREATE (:Entity:WorkflowAutomation {id: 'N70', name: 'BatchJob', description: 'Scheduled batch processing'});
+
+
+// ─── STEP 3: Create Relationships ─────────────────────────────────────────
+
+// Contract Lifecycle Relationships
+MATCH (a:Entity {id:'N02'}), (b:Entity {id:'N01'}) CREATE (a)-[:INITIATES]->(b);
+MATCH (a:Entity {id:'N01'}), (b:Entity {id:'N03'}) CREATE (a)-[:ENTERS]->(b);
+MATCH (a:Entity {id:'N03'}), (b:Entity {id:'N04'}) CREATE (a)-[:TRIGGERS]->(b);
+MATCH (a:Entity {id:'N04'}), (b:Entity {id:'N05'}) CREATE (a)-[:GATES]->(b);
+MATCH (a:Entity {id:'N05'}), (b:Entity {id:'N54'}) CREATE (a)-[:PRODUCES]->(b);
+MATCH (a:Entity {id:'N01'}), (b:Entity {id:'N06'}) CREATE (a)-[:CAN_BE_MODIFIED_VIA]->(b);
+MATCH (a:Entity {id:'N01'}), (b:Entity {id:'N07'}) CREATE (a)-[:SUBJECT_TO]->(b);
+MATCH (a:Entity {id:'N01'}), (b:Entity {id:'N08'}) CREATE (a)-[:SUBJECT_TO]->(b);
+MATCH (a:Entity {id:'N01'}), (b:Entity {id:'N09'}) CREATE (a)-[:CONTAINS]->(b);
+MATCH (a:Entity {id:'N01'}), (b:Entity {id:'N10'}) CREATE (a)-[:CARRIES]->(b);
+MATCH (a:Entity {id:'N06'}), (b:Entity {id:'N01'}) CREATE (a)-[:MODIFIES]->(b);
+MATCH (a:Entity {id:'N06'}), (b:Entity {id:'N04'}) CREATE (a)-[:REQUIRES]->(b);
+MATCH (a:Entity {id:'N07'}), (b:Entity {id:'N01'}) CREATE (a)-[:EXTENDS]->(b);
+MATCH (a:Entity {id:'N08'}), (b:Entity {id:'N01'}) CREATE (a)-[:TERMINATES]->(b);
+
+// Salesforce Objects Relationships
+MATCH (a:Entity {id:'N41'}), (b:Entity {id:'N12'}) CREATE (a)-[:OWNS]->(b);
+MATCH (a:Entity {id:'N12'}), (b:Entity {id:'N02'}) CREATE (a)-[:GENERATES]->(b);
+MATCH (a:Entity {id:'N11'}), (b:Entity {id:'N12'}) CREATE (a)-[:HAS]->(b);
+MATCH (a:Entity {id:'N11'}), (b:Entity {id:'N14'}) CREATE (a)-[:HAS]->(b);
+MATCH (a:Entity {id:'N11'}), (b:Entity {id:'N01'}) CREATE (a)-[:PARTY_TO]->(b);
+MATCH (a:Entity {id:'N12'}), (b:Entity {id:'N13'}) CREATE (a)-[:HAS]->(b);
+MATCH (a:Entity {id:'N13'}), (b:Entity {id:'N01'}) CREATE (a)-[:LINKED_TO]->(b);
+MATCH (a:Entity {id:'N16'}), (b:Entity {id:'N13'}) CREATE (a)-[:INCLUDED_IN]->(b);
+MATCH (a:Entity {id:'N17'}), (b:Entity {id:'N13'}) CREATE (a)-[:APPLIED_TO]->(b);
+MATCH (a:Entity {id:'N05'}), (b:Entity {id:'N18'}) CREATE (a)-[:CREATES]->(b);
+MATCH (a:Entity {id:'N01'}), (b:Entity {id:'N15'}) CREATE (a)-[:CAN_GENERATE]->(b);
+MATCH (a:Entity {id:'N01'}), (b:Entity {id:'N19'}) CREATE (a)-[:GENERATES]->(b);
+MATCH (a:Entity {id:'N20'}), (b:Entity {id:'N21'}) CREATE (a)-[:CONFIGURES]->(b);
+
+// Conga CLM Relationships
+MATCH (a:Entity {id:'N21'}), (b:Entity {id:'N01'}) CREATE (a)-[:MANAGES]->(b);
+MATCH (a:Entity {id:'N21'}), (b:Entity {id:'N22'}) CREATE (a)-[:INCLUDES]->(b);
+MATCH (a:Entity {id:'N21'}), (b:Entity {id:'N23'}) CREATE (a)-[:INCLUDES]->(b);
+MATCH (a:Entity {id:'N21'}), (b:Entity {id:'N24'}) CREATE (a)-[:INCLUDES]->(b);
+MATCH (a:Entity {id:'N21'}), (b:Entity {id:'N25'}) CREATE (a)-[:INCLUDES]->(b);
+MATCH (a:Entity {id:'N21'}), (b:Entity {id:'N26'}) CREATE (a)-[:INCLUDES]->(b);
+MATCH (a:Entity {id:'N21'}), (b:Entity {id:'N27'}) CREATE (a)-[:INCLUDES]->(b);
+MATCH (a:Entity {id:'N21'}), (b:Entity {id:'N28'}) CREATE (a)-[:INCLUDES]->(b);
+MATCH (a:Entity {id:'N21'}), (b:Entity {id:'N29'}) CREATE (a)-[:INCLUDES]->(b);
+MATCH (a:Entity {id:'N21'}), (b:Entity {id:'N30'}) CREATE (a)-[:INCLUDES]->(b);
+MATCH (a:Entity {id:'N22'}), (b:Entity {id:'N52'}) CREATE (a)-[:USES]->(b);
+MATCH (a:Entity {id:'N22'}), (b:Entity {id:'N51'}) CREATE (a)-[:GENERATES]->(b);
+MATCH (a:Entity {id:'N22'}), (b:Entity {id:'N11'}) CREATE (a)-[:PULLS_DATA_FROM]->(b);
+MATCH (a:Entity {id:'N22'}), (b:Entity {id:'N12'}) CREATE (a)-[:PULLS_DATA_FROM]->(b);
+MATCH (a:Entity {id:'N22'}), (b:Entity {id:'N13'}) CREATE (a)-[:PULLS_DATA_FROM]->(b);
+MATCH (a:Entity {id:'N25'}), (b:Entity {id:'N56'}) CREATE (a)-[:STORES]->(b);
+MATCH (a:Entity {id:'N56'}), (b:Entity {id:'N52'}) CREATE (a)-[:INSERTED_INTO]->(b);
+MATCH (a:Entity {id:'N56'}), (b:Entity {id:'N51'}) CREATE (a)-[:APPEARS_IN]->(b);
+MATCH (a:Entity {id:'N27'}), (b:Entity {id:'N53'}) CREATE (a)-[:PRODUCES]->(b);
+MATCH (a:Entity {id:'N27'}), (b:Entity {id:'N35'}) CREATE (a)-[:INTEGRATES_WITH]->(b);
+MATCH (a:Entity {id:'N27'}), (b:Entity {id:'N03'}) CREATE (a)-[:SUPPORTS]->(b);
+MATCH (a:Entity {id:'N24'}), (b:Entity {id:'N61'}) CREATE (a)-[:DRIVES]->(b);
+MATCH (a:Entity {id:'N24'}), (b:Entity {id:'N43'}) CREATE (a)-[:ROUTES_TO]->(b);
+MATCH (a:Entity {id:'N24'}), (b:Entity {id:'N42'}) CREATE (a)-[:ROUTES_TO]->(b);
+MATCH (a:Entity {id:'N24'}), (b:Entity {id:'N45'}) CREATE (a)-[:ROUTES_TO]->(b);
+MATCH (a:Entity {id:'N24'}), (b:Entity {id:'N46'}) CREATE (a)-[:ROUTES_TO]->(b);
+MATCH (a:Entity {id:'N28'}), (b:Entity {id:'N05'}) CREATE (a)-[:ENABLES]->(b);
+MATCH (a:Entity {id:'N28'}), (b:Entity {id:'N47'}) CREATE (a)-[:SENDS_TO]->(b);
+MATCH (a:Entity {id:'N29'}), (b:Entity {id:'N57'}) CREATE (a)-[:EXTRACTS]->(b);
+MATCH (a:Entity {id:'N29'}), (b:Entity {id:'N59'}) CREATE (a)-[:GENERATES]->(b);
+MATCH (a:Entity {id:'N29'}), (b:Entity {id:'N10'}) CREATE (a)-[:FLAGS]->(b);
+MATCH (a:Entity {id:'N30'}), (b:Entity {id:'N09'}) CREATE (a)-[:TRACKS]->(b);
+MATCH (a:Entity {id:'N30'}), (b:Entity {id:'N66'}) CREATE (a)-[:USES]->(b);
+MATCH (a:Entity {id:'N26'}), (b:Entity {id:'N52'}) CREATE (a)-[:STORES]->(b);
+MATCH (a:Entity {id:'N52'}), (b:Entity {id:'N22'}) CREATE (a)-[:CONSUMED_BY]->(b);
+MATCH (a:Entity {id:'N23'}), (b:Entity {id:'N65'}) CREATE (a)-[:USES]->(b);
+MATCH (a:Entity {id:'N23'}), (b:Entity {id:'N62'}) CREATE (a)-[:SENDS]->(b);
+
+// Integration Relationships
+MATCH (a:Entity {id:'N31'}), (b:Entity {id:'N05'}) CREATE (a)-[:FACILITATES]->(b);
+MATCH (a:Entity {id:'N31'}), (b:Entity {id:'N54'}) CREATE (a)-[:RETURNS]->(b);
+MATCH (a:Entity {id:'N31'}), (b:Entity {id:'N47'}) CREATE (a)-[:SENDS_TO]->(b);
+MATCH (a:Entity {id:'N32'}), (b:Entity {id:'N18'}) CREATE (a)-[:RECEIVES]->(b);
+MATCH (a:Entity {id:'N32'}), (b:Entity {id:'N01'}) CREATE (a)-[:SYNCS_DATA_WITH]->(b);
+MATCH (a:Entity {id:'N32'}), (b:Entity {id:'N57'}) CREATE (a)-[:CONSUMES]->(b);
+MATCH (a:Entity {id:'N33'}), (b:Entity {id:'N13'}) CREATE (a)-[:GENERATES]->(b);
+MATCH (a:Entity {id:'N33'}), (b:Entity {id:'N02'}) CREATE (a)-[:TRIGGERS]->(b);
+MATCH (a:Entity {id:'N33'}), (b:Entity {id:'N16'}) CREATE (a)-[:CONFIGURES]->(b);
+MATCH (a:Entity {id:'N33'}), (b:Entity {id:'N17'}) CREATE (a)-[:APPLIES]->(b);
+MATCH (a:Entity {id:'N34'}), (b:Entity {id:'N60'}) CREATE (a)-[:ACTS_AS]->(b);
+MATCH (a:Entity {id:'N34'}), (b:Entity {id:'N51'}) CREATE (a)-[:STORES]->(b);
+MATCH (a:Entity {id:'N36'}), (b:Entity {id:'N61'}) CREATE (a)-[:AUTOMATES]->(b);
+MATCH (a:Entity {id:'N36'}), (b:Entity {id:'N65'}) CREATE (a)-[:REPLACES]->(b);
+MATCH (a:Entity {id:'N36'}), (b:Entity {id:'N68'}) CREATE (a)-[:DRIVES]->(b);
+MATCH (a:Entity {id:'N37'}), (b:Entity {id:'N32'}) CREATE (a)-[:CONNECTS_TO]->(b);
+MATCH (a:Entity {id:'N37'}), (b:Entity {id:'N21'}) CREATE (a)-[:CONNECTS_TO]->(b);
+MATCH (a:Entity {id:'N38'}), (b:Entity {id:'N62'}) CREATE (a)-[:DELIVERS]->(b);
+MATCH (a:Entity {id:'N39'}), (b:Entity {id:'N62'}) CREATE (a)-[:DELIVERS]->(b);
+MATCH (a:Entity {id:'N40'}), (b:Entity {id:'N21'}) CREATE (a)-[:AUTHENTICATES]->(b);
+MATCH (a:Entity {id:'N40'}), (b:Entity {id:'N11'}) CREATE (a)-[:SCOPES_ACCESS_TO]->(b);
+MATCH (a:Entity {id:'N53'}), (b:Entity {id:'N31'}) CREATE (a)-[:SENT_VIA]->(b);
+MATCH (a:Entity {id:'N64'}), (b:Entity {id:'N36'}) CREATE (a)-[:MIGRATED_TO]->(b);
+
+// Roles & Stakeholders Relationships
+MATCH (a:Entity {id:'N41'}), (b:Entity {id:'N02'}) CREATE (a)-[:CREATES]->(b);
+MATCH (a:Entity {id:'N41'}), (b:Entity {id:'N02'}) CREATE (a)-[:SUBMITS]->(b);
+MATCH (a:Entity {id:'N42'}), (b:Entity {id:'N04'}) CREATE (a)-[:PARTICIPATES_IN]->(b);
+MATCH (a:Entity {id:'N43'}), (b:Entity {id:'N56'}) CREATE (a)-[:APPROVES]->(b);
+MATCH (a:Entity {id:'N43'}), (b:Entity {id:'N53'}) CREATE (a)-[:REVIEWS]->(b);
+MATCH (a:Entity {id:'N43'}), (b:Entity {id:'N03'}) CREATE (a)-[:LEADS]->(b);
+MATCH (a:Entity {id:'N44'}), (b:Entity {id:'N01'}) CREATE (a)-[:OWNS]->(b);
+MATCH (a:Entity {id:'N44'}), (b:Entity {id:'N07'}) CREATE (a)-[:MANAGES]->(b);
+MATCH (a:Entity {id:'N44'}), (b:Entity {id:'N08'}) CREATE (a)-[:MANAGES]->(b);
+MATCH (a:Entity {id:'N44'}), (b:Entity {id:'N30'}) CREATE (a)-[:MONITORS]->(b);
+MATCH (a:Entity {id:'N44'}), (b:Entity {id:'N58'}) CREATE (a)-[:REVIEWS]->(b);
+MATCH (a:Entity {id:'N45'}), (b:Entity {id:'N04'}) CREATE (a)-[:PARTICIPATES_IN]->(b);
+MATCH (a:Entity {id:'N45'}), (b:Entity {id:'N10'}) CREATE (a)-[:ASSESSES]->(b);
+MATCH (a:Entity {id:'N46'}), (b:Entity {id:'N04'}) CREATE (a)-[:FINAL_APPROVES]->(b);
+MATCH (a:Entity {id:'N47'}), (b:Entity {id:'N03'}) CREATE (a)-[:PARTICIPATES_IN]->(b);
+MATCH (a:Entity {id:'N47'}), (b:Entity {id:'N05'}) CREATE (a)-[:SIGNS]->(b);
+MATCH (a:Entity {id:'N48'}), (b:Entity {id:'N21'}) CREATE (a)-[:ADMINISTERS]->(b);
+MATCH (a:Entity {id:'N48'}), (b:Entity {id:'N69'}) CREATE (a)-[:MANAGES]->(b);
+MATCH (a:Entity {id:'N49'}), (b:Entity {id:'N26'}) CREATE (a)-[:MANAGES]->(b);
+MATCH (a:Entity {id:'N49'}), (b:Entity {id:'N25'}) CREATE (a)-[:MANAGES]->(b);
+MATCH (a:Entity {id:'N49'}), (b:Entity {id:'N23'}) CREATE (a)-[:CONFIGURES]->(b);
+MATCH (a:Entity {id:'N50'}), (b:Entity {id:'N02'}) CREATE (a)-[:CREATES]->(b);
+MATCH (a:Entity {id:'N50'}), (b:Entity {id:'N01'}) CREATE (a)-[:MANAGES]->(b);
+MATCH (a:Entity {id:'N69'}), (b:Entity {id:'N41'}) CREATE (a)-[:ASSIGNED_TO]->(b);
+MATCH (a:Entity {id:'N69'}), (b:Entity {id:'N43'}) CREATE (a)-[:ASSIGNED_TO]->(b);
+MATCH (a:Entity {id:'N69'}), (b:Entity {id:'N44'}) CREATE (a)-[:ASSIGNED_TO]->(b);
+
+// Documents & Data Relationships
+MATCH (a:Entity {id:'N51'}), (b:Entity {id:'N58'}) CREATE (a)-[:TRACKED_IN]->(b);
+MATCH (a:Entity {id:'N52'}), (b:Entity {id:'N56'}) CREATE (a)-[:REFERENCES]->(b);
+MATCH (a:Entity {id:'N53'}), (b:Entity {id:'N03'}) CREATE (a)-[:USED_IN]->(b);
+MATCH (a:Entity {id:'N54'}), (b:Entity {id:'N60'}) CREATE (a)-[:STORED_IN]->(b);
+MATCH (a:Entity {id:'N55'}), (b:Entity {id:'N51'}) CREATE (a)-[:ATTACHED_TO]->(b);
+MATCH (a:Entity {id:'N57'}), (b:Entity {id:'N11'}) CREATE (a)-[:SYNCED_TO]->(b);
+MATCH (a:Entity {id:'N57'}), (b:Entity {id:'N01'}) CREATE (a)-[:DESCRIBES]->(b);
+MATCH (a:Entity {id:'N58'}), (b:Entity {id:'N04'}) CREATE (a)-[:LOGS]->(b);
+MATCH (a:Entity {id:'N58'}), (b:Entity {id:'N05'}) CREATE (a)-[:LOGS]->(b);
+MATCH (a:Entity {id:'N59'}), (b:Entity {id:'N44'}) CREATE (a)-[:PRESENTED_TO]->(b);
+MATCH (a:Entity {id:'N60'}), (b:Entity {id:'N51'}) CREATE (a)-[:CONTAINS]->(b);
+
+// Workflow & Automation Relationships
+MATCH (a:Entity {id:'N61'}), (b:Entity {id:'N04'}) CREATE (a)-[:IMPLEMENTS]->(b);
+MATCH (a:Entity {id:'N61'}), (b:Entity {id:'N63'}) CREATE (a)-[:TRIGGERS]->(b);
+MATCH (a:Entity {id:'N62'}), (b:Entity {id:'N41'}) CREATE (a)-[:ALERTS]->(b);
+MATCH (a:Entity {id:'N62'}), (b:Entity {id:'N44'}) CREATE (a)-[:ALERTS]->(b);
+MATCH (a:Entity {id:'N62'}), (b:Entity {id:'N43'}) CREATE (a)-[:ALERTS]->(b);
+MATCH (a:Entity {id:'N63'}), (b:Entity {id:'N46'}) CREATE (a)-[:ESCALATES_TO]->(b);
+MATCH (a:Entity {id:'N65'}), (b:Entity {id:'N68'}) CREATE (a)-[:UPDATES]->(b);
+MATCH (a:Entity {id:'N65'}), (b:Entity {id:'N61'}) CREATE (a)-[:STARTS]->(b);
+MATCH (a:Entity {id:'N66'}), (b:Entity {id:'N07'}) CREATE (a)-[:TRIGGERS]->(b);
+MATCH (a:Entity {id:'N66'}), (b:Entity {id:'N44'}) CREATE (a)-[:NOTIFIES]->(b);
+MATCH (a:Entity {id:'N67'}), (b:Entity {id:'N07'}) CREATE (a)-[:INITIATES]->(b);
+MATCH (a:Entity {id:'N67'}), (b:Entity {id:'N66'}) CREATE (a)-[:USES]->(b);
+MATCH (a:Entity {id:'N68'}), (b:Entity {id:'N01'}) CREATE (a)-[:GOVERNS]->(b);
+MATCH (a:Entity {id:'N68'}), (b:Entity {id:'N58'}) CREATE (a)-[:WRITES_TO]->(b);
+MATCH (a:Entity {id:'N70'}), (b:Entity {id:'N57'}) CREATE (a)-[:UPDATES]->(b);
+MATCH (a:Entity {id:'N70'}), (b:Entity {id:'N67'}) CREATE (a)-[:EXECUTES]->(b);
+MATCH (a:Entity {id:'N70'}), (b:Entity {id:'N66'}) CREATE (a)-[:CHECKS]->(b);
+MATCH (a:Entity {id:'N09'}), (b:Entity {id:'N30'}) CREATE (a)-[:MONITORED_BY]->(b);
+MATCH (a:Entity {id:'N10'}), (b:Entity {id:'N29'}) CREATE (a)-[:ANALYZED_BY]->(b);
+
+
+// ─── STEP 4: Sample Analytical Queries ────────────────────────────────────
+
+// Q1: Show full contract lifecycle path
+MATCH path = (r:ContractRequest)-[:INITIATES]->(c:ContractLifecycle)-[:ENTERS*..5]->()
+RETURN path LIMIT 10;
+
+// Q2: Find all components included in Conga CLM
+MATCH (clm:Entity {name: 'CongaCLM'})-[:INCLUDES]->(component)
+RETURN clm.name, component.name, component.description;
+
+// Q3: Roles involved in contract approval
+MATCH (approver)-[:PARTICIPATES_IN|ROUTES_TO|FINAL_APPROVES]->(approval:Entity {name: 'ContractApproval'})
+RETURN approver.name AS role, type(relationships(shortestPath((approver)-[*..1]->(approval)))[0]) AS action;
+
+// Q4: Trace document from template to execution
+MATCH path = (t:Entity {name: 'ContractTemplate'})-[*..4]->(e:Entity {name: 'ExecutedDocument'})
+RETURN path;
+
+// Q5: All integrations connected to Conga CLM
+MATCH (i:Integration)-[r]->(target)
+RETURN i.name AS integration, type(r) AS relationship, target.name AS connects_to
+ORDER BY i.name;
+
+// Q6: Automation components that monitor contracts
+MATCH (auto:WorkflowAutomation)-[:MONITORS|CHECKS|GOVERNS|TRIGGERS]->(target)
+RETURN auto.name AS automation, target.name AS monitors
+ORDER BY auto.name;
+
+// Q7: Full approval chain for a high-value contract
+MATCH chain = (:Entity {name: 'CongaApprovals'})-[:ROUTES_TO*]->()
+RETURN chain;
+
+// Q8: Documents stored or tracked in the data room
+MATCH (doc)-[:STORED_IN|CONTAINS]->(room:Entity {name: 'DataRoom'})
+RETURN doc.name AS document, room.name AS location;
+
+// Q9: All entities that write to the Audit Trail
+MATCH (source)-[:LOGS|WRITES_TO|TRACKED_IN]->(audit:Entity {name: 'AuditTrail'})
+RETURN source.name AS source_entity;
+
+// Q10: Count relationships by domain
+MATCH (a)-[r]->(b)
+RETURN labels(a)[1] AS from_domain, labels(b)[1] AS to_domain, count(r) AS relationship_count
+ORDER BY relationship_count DESC;
